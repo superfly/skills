@@ -20,7 +20,8 @@ environments.
   and custom domains, private networking, Managed Postgres, Tigris object
   storage, Upstash Redis.
 - **Sprites**: create and drive remote environments from inside or outside,
-  services and preview URLs, checkpoints, network policy, the API gateway.
+  services and preview URLs, checkpoints, network policy, connectors and the
+  API gateway.
 - **Safety**: read before write, confirm before destroy, verify after every
   change, never echo a secret.
 

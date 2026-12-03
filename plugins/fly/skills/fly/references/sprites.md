@@ -15,7 +15,7 @@ test -S /.sprite/api.sock && echo inside || echo outside
 
 | Result | Meaning | Control plane |
 |---|---|---|
-| `inside` | The agent is running *in* the sprite | `sprite-env` at `/.sprite/bin/sprite-env`, over the local socket. Acts on **this** sprite only, takes no name. |
+| `inside` | The agent is running *in* the sprite | `sprite-env` at `/.sprite/bin/sprite-env`. Acts on **this** sprite only, takes no name. |
 | `outside` | Laptop, CI runner, another host | `sprite` CLI (`-s <name>`) against `https://api.sprites.dev`, or the Sprite MCP tools, or the REST API. |
 
 The two are not interchangeable. Do not call `sprite-env` from outside, and
@@ -38,7 +38,8 @@ info` returns JSON; `/.sprite/docs/agent-context.md` is present.
 | Snapshot or roll back | `sprite-env checkpoints create` | `sprite checkpoint create -s <n>` | `checkpoint_create`, `checkpoint_restore` |
 | Move files | file tools, `git clone` | `sprite file push|pull` | `file_write`, `file_read`, `file_list` |
 | Outbound domain rules | read-only | `sprite api .../policy/network` | `policy_network_get`, `policy_network_update` |
-| Third-party API | gateway at `api.sprites.dev/v1/gateway` | run the gateway call inside via `exec` | `exec` |
+| Find a connector for a third-party API | `sprite-env connectors find <service or host>` | `fly sprites connectors find <service or host> -s <n> --json` | `exec` running `sprite-env connectors find ...` |
+| Call a third-party HTTP API | the HTTP connector's `gateway_base_url` | run the call inside via `sprite exec` | `exec` |
 | Create or destroy | not possible | `sprite create` / `sprite destroy` | `create_sprite` / `destroy_sprite` |
 
 Full command and endpoint tables are in [sprites-cli.md](sprites-cli.md).
@@ -240,25 +241,68 @@ exact host against the rules (a rule for `example.com` does not cover
 policies at `.../policy/privileges` and `.../policy/resources` follow the
 same read-modify-write rule.
 
-## API gateway
+## Connectors and the API gateway
 
-The gateway proxies outbound API calls and injects the user's connected
-credentials, so a sprite can call GitHub, Slack, Linear and others without
-ever holding a key. Calls must originate inside the sprite (from outside, run
-them via `sprite exec`).
+Connectors hold third-party API credentials for the organization, and the
+gateway injects them into outbound calls, so a sprite can call GitHub, Slack,
+Linear, Hugging Face and others without ever holding a key. The gateway
+identifies the sprite on its own; no token is needed.
+
+**Find before you ask.** Before asking the user for an API key, token or
+credential, and whenever a task names a third-party service, an external API
+answers 401 or 403, or egress denies a host, run `find` with the service name,
+a keyword, a host or a URL:
 
 ```bash
-curl -s https://api.sprites.dev/v1/gateway/list            # connections (live) and available (not yet connected)
-curl -s https://api.sprites.dev/v1/gateway/github/user/repos   # append the provider path to gateway_base_url
+sprite-env connectors find huggingface                    # inside the sprite
+fly sprites connectors find api.github.com -s <n> --json  # outside, for a named sprite
 ```
 
-Send **no** `Authorization` header or key of your own; adding one is the
-common failure and yields a confusing 401. Match on `provider`, use its
-`gateway_base_url`, adapt `usage_snippet`. Missing scope: name the scopes and
-send the user to `request_scopes_url`; do not retry in a loop. No connection:
-share the provider's `setup_url` from `available`, then re-list. Unsupported
-provider: offer `custom_api` rather than a raw key on disk. Keep gateway
-responses out of anything the sprite serves over HTTP.
+It prints one JSON object: the `query`, a `match`, the matching `connector`,
+up to five runner-up `candidates`, and a `next_step` to act on or relay.
+
+| `match` | What to do |
+|---|---|
+| `connected` | For an HTTP connector, call its `gateway_base_url` with **no** `Authorization` header. Choose the request path from its `usage_snippet`, or the provider's examples at `GET <gateway>/v1/gateway/list?provider=<provider>` (Hugging Face Hub requests use the `/hub/` prefix). For a private-network connector, follow `next_step` instead. |
+| `restricted` | The connector exists but this sprite's access policy denies it. Give the user `manage_url` and `access_reason`, and wait. No restart is needed once they allow it. |
+| `available` | Relay the setup link or dashboard steps in `next_step`, explain that the key stays off the sprite, and run `find` again with the same query once the user says setup is done. No restart is needed. |
+| `unsupported` | The Fly private-network connector requires an S2 Sprite. |
+| `none` | Follow `next_step`. If it suggests a Custom API connector, give the user the base URL and the name of the auth header. |
+
+`list` prints the whole gateway list: `connections` are connectors the sprite
+may call, `restricted` the ones its access policy denies, and `available` the
+providers that can be set up from the dashboard, including ones already
+connected. Inside, `sprite-env connectors get <id>` shows one entry.
+
+```bash
+sprite-env connectors list                 # inside
+fly sprites connectors list -s <n> --json  # outside
+```
+
+The `fly sprites connectors` commands run `sprite-env connectors` in the
+target sprite, so they show what that sprite can reach. Agents and scripts
+should pass `--json` to get its output unchanged; the default is a summary
+for people. Quote a multi-word query. When
+`next_step` says to run `sprite-env connectors find` again, rerun the same
+command you used.
+
+Calls through the gateway must originate inside the sprite; from outside, run
+them with `sprite exec`. Append the provider path to `gateway_base_url`:
+
+```bash
+# Inside the sprite, after find reports a connected GitHub account:
+base=$(sprite-env connectors find api.github.com | jq -er 'select(.match == "connected") | .connector.gateway_base_url') &&
+  curl -fsS "$base/user/repos"
+```
+
+Use the gateway origin returned by the sprite. S2 uses `http://sprite.internal`;
+on S1, `SPRITE_CONNECTOR_GATEWAY_URL` sets the origin (default
+`https://api.sprites.dev`). Do not send a provider key or an org token.
+Missing scope: name the scopes and send the user to `request_scopes_url`; do
+not retry in a loop. Never ask the user to paste a key into the sprite, write
+one to a file, or put one in a service's environment when a connector could
+hold it instead. Keep gateway responses out of anything the sprite serves
+over HTTP.
 
 ## Remote workspace workflow
 
@@ -330,4 +374,5 @@ workaround, and drop an entry once the runtime no longer shows the problem.
 
 Checked against sprites.dev CLIs and mcp.fly.io on 2026-10-28; remote workflow
 verified with Droid 1.1.0, Sprite runtime 0.1.12 and sprite-env 0.1.0 on
-2026-11-02; "Known runtime issues" lists what that test hit.
+2026-11-02; "Known runtime issues" lists what that test hit. Connectors
+checked against `sprite-env connectors` on 2026-12-03.

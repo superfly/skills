@@ -5,8 +5,8 @@ description: >
   scale Machines across regions, manage volumes, secrets, IP addresses,
   certificates and custom domains, Managed Postgres, Tigris object storage and
   Upstash Redis, read logs and status, troubleshoot failed deploys and health
-  checks, and run builds, tests or agents in Sprites, Fly's persistent remote
-  Linux environments. Use this skill whenever the user mentions Fly, Fly.io,
+  checks, run builds, tests or agents in Sprites, and find Sprite connectors
+  for third-party APIs. Use this skill whenever the user mentions Fly, Fly.io,
   flyctl, fly.toml, Machines, deploying, scaling, regions, volumes, secrets,
   Postgres or MPG on Fly, Sprites, sprite-env, sprites.dev, a sandbox or remote
   build environment, or infrastructure operations, even if they don't say
@@ -16,7 +16,7 @@ license: MIT
 compatibility: Uses the fly CLI (flyctl), the hosted Fly MCP server at https://mcp.fly.io when the client has it connected, and the sprite / sprite-env CLIs for Sprites.
 metadata:
   author: Fly.io
-  version: "1.0.4"
+  version: "1.0.5"
   homepage: https://fly.io/docs
 ---
 
@@ -62,7 +62,7 @@ job, then read only the reference it needs.
   Machine configuration or administer organizations. Say so when relevant,
   then use flyctl for that step; never invent a tool.
 - **Sprite CLIs** for Sprites: `sprite-env` inside a sprite (acts on *this*
-  sprite over a local socket), `sprite` from outside (acts on named sprites at
+  sprite), `sprite` from outside (acts on named sprites at
   `api.sprites.dev`). The MCP server exposes the same Sprite operations as
   tools. Follow [sprites.md](references/sprites.md).
 
@@ -116,6 +116,13 @@ account"):
 **Sandbox, remote build or remote dev environment** ("give me a sandbox",
 "build this remotely", "run the tests somewhere else", "checkpoint this
 environment"): read [sprites.md](references/sprites.md) and follow it.
+
+**Third-party API from a sprite** (a task names a service, an API answers
+401 or 403, or egress denies a host): before asking the user for
+a key, run `sprite-env connectors find <service or host>` inside the sprite,
+or `fly sprites connectors find <service or host> -s <name> --json` from outside,
+and follow its `next_step`. See
+[sprites.md](references/sprites.md#connectors-and-the-api-gateway).
 
 **Everything else** (status, logs, scaling, secrets, databases, domains,
 debugging): run the preflight, then route by the table below.
@@ -187,8 +194,8 @@ Load the references the request needs. Most requests need one or two.
 | Databases ("Postgres", "MPG", "database", "backup", "restore", "fork", "psql") | [postgres.md](references/postgres.md) | Managed Postgres through `fly mpg` and the MCP tools; attach, connect, backups, PITR, users, extensions; unmanaged `fly postgres` |
 | Object storage, Redis, extensions ("bucket", "Tigris", "Redis", "Upstash", "Sentry", "Arcjet") | [storage.md](references/storage.md) | `fly storage`, `fly redis`, `fly extensions` |
 | Check health or debug failures ("502", "503", "crash", "OOM", "won't start", "health check failing", "logs") | [operate.md](references/operate.md) | `fly status`, `fly logs`, `fly checks`, `fly ssh`, `fly console`, `fly sftp`, `fly machine status`, `fly doctor`, triage playbooks |
-| Sprites ("sprite", "sandbox", "remote environment", "sprite-env", "checkpoint", "preview URL") | [sprites.md](references/sprites.md) | Inside vs outside, lifecycle, exec, services and URLs, checkpoints, files, network policy, API gateway, the Sprite MCP tools |
-| Sprite command and API surface | [sprites-cli.md](references/sprites-cli.md) | Every `sprite` and `sprite-env` command, the REST API, exit codes |
+| Sprites ("sprite", "sandbox", "remote environment", "sprite-env", "checkpoint", "preview URL", "connector") | [sprites.md](references/sprites.md) | Inside vs outside, lifecycle, exec, services and URLs, checkpoints, files, network policy, connectors and the API gateway, the Sprite MCP tools |
+| Sprite command and API surface | [sprites-cli.md](references/sprites-cli.md) | Every `sprite`, `sprite-env` and `fly sprites connectors` command, the REST API, exit codes |
 | Fly MCP tool catalogue | [tools.md](references/tools.md) | Every tool the hosted server exposes, grouped by product, with constraints |
 | Destructive, billable or sensitive work | [safety.md](references/safety.md) | Confirmation rules, recovery, concurrency, what never to echo |
 
