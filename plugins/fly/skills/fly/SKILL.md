@@ -120,7 +120,7 @@ environment"): read [sprites.md](references/sprites.md) and follow it.
 **Third-party API from a sprite** (a task names a service, an API answers
 401 or 403, or egress denies a host): before asking the user for
 a key, run `sprite-env connectors find <service or host>` inside the sprite,
-or `fly sprites connectors find <service or host> -s <name>` from outside,
+or `fly sprites connectors find <service or host> -s <name> --json` from outside,
 and follow its `next_step`. See
 [sprites.md](references/sprites.md#connectors-and-the-api-gateway).
 

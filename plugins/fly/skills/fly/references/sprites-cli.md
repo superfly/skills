@@ -117,16 +117,16 @@ multi-org accounts. The group also answers to `fly sprites connector`.
 
 | Connectors | Notes |
 |---|---|
-| `fly sprites connectors list [-s <n>] [-o <org>]` (`ls`) | The sprite's gateway list: `connections`, `restricted`, `available` |
-| `fly sprites connectors find [-s <n>] [-o <org>] <service or host>` (`search`) | One query; quote a multi-word one (`"hugging face"`). Prints `{query, match, connector, candidates, next_step}` |
+| `fly sprites connectors list [-s <n>] [-o <org>] [--json]` (`ls`) | Default: Connected, Restricted and Available to set up tables. JSON: `connections`, `restricted`, `available`. |
+| `fly sprites connectors find [-s <n>] [-o <org>] [--json] <service or host>` (`search`) | Quote a multi-word query (`"hugging face"`). Default: match, connector details, next step and other candidates when present. JSON: `query`, `match`, `connector`, `candidates`, `next_step`. |
 
-Both commands print JSON on success with or without `--json` (`-j`). Invalid
-arguments or flags exit `1` with diagnostics on stderr and empty stdout. When
-`sprite-env` runs, its stdout, stderr and exit status pass through; the result
-reflects that sprite's access policy, not the whole organization. There
-is no `get`; use `find` with the connector's name. When `next_step` says to
-run `sprite-env connectors find` again, rerun the same `fly sprites
-connectors find` from outside.
+Agents and scripts should pass `--json` (`-j`) to get `sprite-env`'s JSON
+unchanged, e.g. `fly sprites connectors find github --json | jq -r .next_step`.
+`-o` selects the organization, not the output format. Both output modes pass
+through stderr and the remote exit status (`1` for gateway or list errors).
+Invalid arguments or flags exit `1` with diagnostics on stderr and empty stdout.
+There is no `get`; use `find` with the connector's name. When `next_step`
+says to repeat the lookup, rerun the same command with `--json`.
 
 ## HTTP API
 

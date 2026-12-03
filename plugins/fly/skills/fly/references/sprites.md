@@ -38,7 +38,7 @@ info` returns JSON; `/.sprite/docs/agent-context.md` is present.
 | Snapshot or roll back | `sprite-env checkpoints create` | `sprite checkpoint create -s <n>` | `checkpoint_create`, `checkpoint_restore` |
 | Move files | file tools, `git clone` | `sprite file push|pull` | `file_write`, `file_read`, `file_list` |
 | Outbound domain rules | read-only | `sprite api .../policy/network` | `policy_network_get`, `policy_network_update` |
-| Find a connector for a third-party API | `sprite-env connectors find <service or host>` | `fly sprites connectors find <service or host> -s <n>` | `exec` running `sprite-env connectors find ...` |
+| Find a connector for a third-party API | `sprite-env connectors find <service or host>` | `fly sprites connectors find <service or host> -s <n> --json` | `exec` running `sprite-env connectors find ...` |
 | Call a third-party HTTP API | the HTTP connector's `gateway_base_url` | run the call inside via `sprite exec` | `exec` |
 | Create or destroy | not possible | `sprite create` / `sprite destroy` | `create_sprite` / `destroy_sprite` |
 
@@ -255,7 +255,7 @@ a keyword, a host or a URL:
 
 ```bash
 sprite-env connectors find huggingface                    # inside the sprite
-fly sprites connectors find api.github.com -s <n>         # outside, for a named sprite
+fly sprites connectors find api.github.com -s <n> --json  # outside, for a named sprite
 ```
 
 It prints one JSON object: the `query`, a `match`, the matching `connector`,
@@ -276,13 +276,13 @@ connected. Inside, `sprite-env connectors get <id>` shows one entry.
 
 ```bash
 sprite-env connectors list                 # inside
-fly sprites connectors list -s <n>         # outside
+fly sprites connectors list -s <n> --json  # outside
 ```
 
 The `fly sprites connectors` commands run `sprite-env connectors` in the
-target sprite (`-s`, or the one set with `fly sprites use`) and pass its
-output and exit status through, so they show what that sprite can reach, not
-every connection in the organization. Quote a multi-word query. When
+target sprite, so they show what that sprite can reach. Agents and scripts
+should pass `--json` to get its output unchanged; the default is a summary
+for people. Quote a multi-word query. When
 `next_step` says to run `sprite-env connectors find` again, rerun the same
 command you used.
 
