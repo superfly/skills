@@ -33,7 +33,7 @@ and the execution rules. Everything else is a reference loaded on demand:
 | `postgres.md` | Managed Postgres (`fly mpg` and MCP) and unmanaged `fly postgres` |
 | `storage.md` | Tigris object storage, Upstash Redis, extensions |
 | `operate.md` | Status, logs, SSH, console, troubleshooting playbooks |
-| `sprites.md` | Sprites: persistent remote Linux environments, inside and outside, services, checkpoints, policy, gateway |
+| `sprites.md` | Sprites: persistent remote Linux environments, inside and outside, services, checkpoints, policy, connectors and the gateway |
 | `sprites-cli.md` | Every `sprite` and `sprite-env` command and the REST API |
 | `tools.md` | The hosted Fly MCP tool catalogue |
 | `safety.md` | Confirmation rules, recovery, what never to echo |

@@ -15,6 +15,7 @@ sprite-env version
 sprite-env curl <path>
 sprite-env services <sub>
 sprite-env checkpoints <sub>
+sprite-env connectors <sub>
 ```
 
 | Services | Notes |
@@ -33,6 +34,18 @@ sprite-env checkpoints <sub>
 | `checkpoints get <id>` | |
 | `checkpoints create [--comment <msg>]` | Always pass a comment |
 | `checkpoints restore <id>` | Async; restarts the environment |
+
+| Connectors | Notes |
+|---|---|
+| `connectors list` (`ls`) | Prints `GET <gateway>/v1/gateway/list` as returned: `connections`, `restricted`, `available` |
+| `connectors find <service or host>` (`search`) | Matches a name, keyword, host or URL; prints `{query, match, connector, candidates, next_step}` |
+| `connectors get <id>` (`show`) | One connector this sprite can see: `{match, connector, next_step}` |
+
+`match` is `connected`, `restricted`, `available`, `unsupported` or `none`;
+[sprites.md](sprites.md#connectors-and-the-api-gateway) says what to do for
+each. No token is needed. Exit status: `0` success, `4` when `get` finds no
+connector with that id, `1` on errors (a failed gateway fetch prints its body
+on stderr).
 
 Service logs: `/.sprite/logs/services/`. Mounted checkpoints:
 `/.sprite/checkpoints/<id>/`. Docs: `/.sprite/llm.txt`,
@@ -86,6 +99,26 @@ Global flags: `-o, --org <name>`, `-s, --sprite <name>`, `-h`.
 | `sprite api <path> -- [curl options]` | Authenticated raw API call |
 
 Follow the deprecation notice the binary prints when a form has moved.
+
+## `fly sprites connectors` (outside a sprite)
+
+flyctl looks up connectors for a sprite from outside it by running
+`sprite-env connectors list|find` in that sprite. The sprite comes from
+`-s, --sprite <name>` or the `.sprite` file written by `fly sprites use`; in a
+terminal with neither set, flyctl prompts for one. Add `-o, --org <name>` for
+multi-org accounts. The group also answers to `fly sprites connector`.
+
+| Connectors | Notes |
+|---|---|
+| `fly sprites connectors list [-s <n>] [-o <org>]` (`ls`) | The sprite's gateway list: `connections`, `restricted`, `available` |
+| `fly sprites connectors find [-s <n>] [-o <org>] <service or host>` (`search`) | One query; quote a multi-word one (`"hugging face"`). Prints `{query, match, connector, candidates, next_step}` |
+
+stdout, stderr and the exit status pass through from `sprite-env` (`1` on
+gateway or list errors), so the output is the same JSON as inside the sprite
+and reflects that sprite's access policy, not the whole organization. There
+is no `get`; use `find` with the connector's name. When `next_step` says to
+run `sprite-env connectors find` again, rerun the same `fly sprites
+connectors find` from outside.
 
 Environment variables: `SPRITE_TOKEN` (org token; highest priority; stateless
 mode), `SPRITE_ORG` (default org), `SPRITE_URL` then `SPRITES_API_URL` (API
@@ -185,7 +218,7 @@ Decode the frames. For shell syntax make the shell the executable:
 |---|---|
 | `WSS .../proxy` | TCP tunnel; first message `{"host", "port"}`, then raw bytes |
 | `WSS .../ports/watch` | Port open/close events |
-| `GET /v1/gateway/list` | Third-party API connections (call from inside) |
+| `GET /v1/gateway/list` | Connectors the calling sprite can see; answers only a caller identified as a sprite, so call it from inside, or use `fly sprites connectors list` |
 
 Streaming responses are newline-delimited JSON: `{"type": "info"|"stdout"|
 "stderr"|"error"|"complete", ...}`; service log events use `{"type":
