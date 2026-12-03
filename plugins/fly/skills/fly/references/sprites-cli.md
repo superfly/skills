@@ -109,8 +109,8 @@ cannot execute, `127` not found inside the sprite, `128+n` signal `n`.
 
 ## `fly sprites connectors` (outside a sprite)
 
-flyctl looks up connectors for a sprite from outside it by running
-`sprite-env connectors list|find` in that sprite. The sprite comes from
+flyctl runs `/.sprite/bin/sprite-env` directly in the target sprite with
+`connectors list` or `connectors find`. The sprite comes from
 `-s, --sprite <name>` or the `.sprite` file written by `fly sprites use`; in a
 terminal with neither set, flyctl prompts for one. Add `-o, --org <name>` for
 multi-org accounts. The group also answers to `fly sprites connector`.
@@ -120,9 +120,10 @@ multi-org accounts. The group also answers to `fly sprites connector`.
 | `fly sprites connectors list [-s <n>] [-o <org>]` (`ls`) | The sprite's gateway list: `connections`, `restricted`, `available` |
 | `fly sprites connectors find [-s <n>] [-o <org>] <service or host>` (`search`) | One query; quote a multi-word one (`"hugging face"`). Prints `{query, match, connector, candidates, next_step}` |
 
-Both commands print JSON with or without `--json` (`-j`). stdout, stderr and
-the exit status pass through from `sprite-env`, so the output is the same as inside the sprite
-and reflects that sprite's access policy, not the whole organization. There
+Both commands print JSON on success with or without `--json` (`-j`). Invalid
+arguments or flags exit `1` with diagnostics on stderr and empty stdout. When
+`sprite-env` runs, its stdout, stderr and exit status pass through; the result
+reflects that sprite's access policy, not the whole organization. There
 is no `get`; use `find` with the connector's name. When `next_step` says to
 run `sprite-env connectors find` again, rerun the same `fly sprites
 connectors find` from outside.

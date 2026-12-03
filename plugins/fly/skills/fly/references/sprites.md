@@ -39,7 +39,7 @@ info` returns JSON; `/.sprite/docs/agent-context.md` is present.
 | Move files | file tools, `git clone` | `sprite file push|pull` | `file_write`, `file_read`, `file_list` |
 | Outbound domain rules | read-only | `sprite api .../policy/network` | `policy_network_get`, `policy_network_update` |
 | Find a connector for a third-party API | `sprite-env connectors find <service or host>` | `fly sprites connectors find <service or host> -s <n>` | `exec` running `sprite-env connectors find ...` |
-| Call a third-party API | the connector's `gateway_base_url` | run the call inside via `sprite exec` | `exec` |
+| Call a third-party HTTP API | the HTTP connector's `gateway_base_url` | run the call inside via `sprite exec` | `exec` |
 | Create or destroy | not possible | `sprite create` / `sprite destroy` | `create_sprite` / `destroy_sprite` |
 
 Full command and endpoint tables are in [sprites-cli.md](sprites-cli.md).
