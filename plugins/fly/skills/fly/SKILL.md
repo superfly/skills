@@ -5,8 +5,8 @@ description: >
   scale Machines across regions, manage volumes, secrets, IP addresses,
   certificates and custom domains, Managed Postgres, Tigris object storage and
   Upstash Redis, read logs and status, troubleshoot failed deploys and health
-  checks, and run builds, tests or agents in Sprites, Fly's persistent remote
-  Linux environments. Use this skill whenever the user mentions Fly, Fly.io,
+  checks, run builds, tests or agents in Sprites, and find Sprite connectors
+  for third-party APIs. Use this skill whenever the user mentions Fly, Fly.io,
   flyctl, fly.toml, Machines, deploying, scaling, regions, volumes, secrets,
   Postgres or MPG on Fly, Sprites, sprite-env, sprites.dev, a sandbox or remote
   build environment, or infrastructure operations, even if they don't say
@@ -62,7 +62,7 @@ job, then read only the reference it needs.
   Machine configuration or administer organizations. Say so when relevant,
   then use flyctl for that step; never invent a tool.
 - **Sprite CLIs** for Sprites: `sprite-env` inside a sprite (acts on *this*
-  sprite over a local socket), `sprite` from outside (acts on named sprites at
+  sprite), `sprite` from outside (acts on named sprites at
   `api.sprites.dev`). The MCP server exposes the same Sprite operations as
   tools. Follow [sprites.md](references/sprites.md).
 
@@ -117,8 +117,8 @@ account"):
 "build this remotely", "run the tests somewhere else", "checkpoint this
 environment"): read [sprites.md](references/sprites.md) and follow it.
 
-**Third-party API from a sprite** (a task names GitHub, Slack, Hugging Face
-or another service, or an API answers 401 or 403): before asking the user for
+**Third-party API from a sprite** (a task names a service, an API answers
+401 or 403, or egress denies a host): before asking the user for
 a key, run `sprite-env connectors find <service or host>` inside the sprite,
 or `fly sprites connectors find <service or host> -s <name>` from outside,
 and follow its `next_step`. See
