@@ -33,6 +33,25 @@ Image source precedence: `--image`, then `[build] image` in `fly.toml`, then
 `[build]` builder settings, then `--dockerfile`, then `Dockerfile` in the
 working directory.
 
+For a Dockerfile build, check the resolved path before running the deploy.
+The optional first argument to `fly deploy` selects the build context and
+working directory. Resolve relative `--config` and `--dockerfile` paths from
+that directory. Inspect `[build]` in the selected config first to see which
+image or build method flyctl will use. A local `[build].dockerfile` path
+is relative to that config file's directory and takes precedence over
+`--dockerfile`. Check that the resolved local file exists.
+
+For example, from the root of a monorepo:
+
+```bash
+test -f services/api/fly.toml && test -f services/api/Dockerfile &&
+  fly deploy services/api -a "$FLY_APP" --config fly.toml --dockerfile Dockerfile
+```
+
+Resolve `FLY_APP` to the intended app first. If a path check fails, correct the
+build context or the file path before retrying. See the
+[monorepo deployment guide](https://docs.fly.io/launch/monorepo).
+
 Set `NO_COLOR=1` for plain output and `LOG_LEVEL=debug fly deploy` for a
 verbose trace when a build or release step fails opaquely.
 
@@ -136,4 +155,4 @@ before a first deploy should use `--stage` to avoid redundant restarts. See
 | Timed out waiting for Machines | Slow image pull or boot | `--wait-timeout 10m`, check `fly machine status <id>` |
 | "could not find a volume" on scale or deploy | Mounts need one volume per Machine per region | [volumes.md](volumes.md) |
 
-Checked against flyctl v0.4.123 and docs.fly.io/launch/deploy on 2026-10-28.
+Checked against flyctl v0.5.27 and docs.fly.io/launch/deploy on 2026-12-08.
