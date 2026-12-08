@@ -117,6 +117,21 @@ one. Both honour health checks unless `--skip-health-checks`.
 Build secrets (`--build-secret`) are mounted at build time only and never
 land in the image. Build args are baked in; do not pass credentials as args.
 
+### A Dockerfile command failed
+
+Find the first failed `RUN` step in the build logs and read the command output
+above the exit-code summary. Use that error to guide the fix. For a failing
+remote CI build, reproduce it from the same checkout and working directory:
+
+```bash
+NO_COLOR=1 fly deploy --build-only --remote-only -a "$FLY_APP"
+```
+
+Use the same app, build context, config, Dockerfile, target, build arguments,
+and build secrets as CI. Resolve `FLY_APP` to the intended app first.
+`--build-only` stops after the image build. Verify the build succeeds before
+rerunning the deploy.
+
 ## Secrets and deploys
 
 `fly secrets set` triggers a deploy of the current image unless `--stage` is
@@ -132,8 +147,9 @@ before a first deploy should use `--stage` to avoid redundant restarts. See
 | Smoke checks failed, Machine restarting | Crash on boot: missing env, bad command, missing migration | Log excerpt in deploy output, `fly logs` |
 | Health checks never pass | Check path wrong, redirect (301/302 fails), slow start | Add `grace_period`, dedicated `/healthz`; [configure.md](configure.md) |
 | Release command failed | Migration error, DB unreachable | Deploy output prints its logs; run it manually via `fly console` |
+| Dockerfile `RUN` failed | The build command exited with an error | [A Dockerfile command failed](#a-dockerfile-command-failed) |
 | Build hangs | Builder issue | `--depot=false`, `--local-only`, `--recreate-builder` |
 | Timed out waiting for Machines | Slow image pull or boot | `--wait-timeout 10m`, check `fly machine status <id>` |
 | "could not find a volume" on scale or deploy | Mounts need one volume per Machine per region | [volumes.md](volumes.md) |
 
-Checked against flyctl v0.4.123 and docs.fly.io/launch/deploy on 2026-10-28.
+Checked against flyctl v0.5.27 and docs.fly.io/launch/deploy on 2026-12-08.
