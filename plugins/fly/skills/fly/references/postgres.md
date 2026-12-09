@@ -54,10 +54,11 @@ user.
    ```
 
    Verify launch created a new app, and use its actual name from `fly.toml`
-   for the remaining steps. Create the database only if launch closed with
+   for the remaining steps. Continue to the database once launch closed with
    ``Your app is ready! Deploy with `flyctl deploy` ``. Any other closing
    text is launch's advice for this app, and it may ask for changes before
-   deploying: act on it or settle it with the user first, without deploying.
+   deploying: act on it or settle it with the user, without deploying, then
+   continue.
    No closing text means a blank app: stop and tell the user. If `fly.toml`
    has a `[deploy]` `seed_command`, the first deploy will not run it: before
    creating the database, agree with the user how to run it once after the
