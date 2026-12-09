@@ -95,7 +95,9 @@ ship or sign up.
   [Managed Postgres recipe](references/postgres.md#launch-a-new-app-with-a-new-database)
   even if the source already has a `fly.toml`.
 - For an app-only deploy, run `fly deploy` if `fly.toml` exists here, or use
-  [launch.md](references/launch.md) to create the app.
+  [launch.md](references/launch.md) to create the app. If the source needs a
+  database (its dependencies or settings expect Postgres or `DATABASE_URL`)
+  and none exists yet, use the recipe above instead.
 - For an interactive app-only launch, announce that `fly launch` creates
   the app from this directory and prompts for sign-in if needed. Do not ask
   the user to run `fly auth login` separately first on that path.

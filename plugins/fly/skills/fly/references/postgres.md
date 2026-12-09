@@ -57,7 +57,9 @@ ask the user to sign in with `fly auth login` before continuing. Run
    Verify launch created a new app, and use its actual name from `fly.toml`
    for the remaining steps. Read launch's output before creating the
    database: if it says it continued with a blank app or warns that the app
-   is not ready to deploy, resolve that with the user first.
+   is not ready to deploy (for example, "Correct the errors and run 'fly
+   deploy'" or "Before proceeding, make sure"), resolve that with the user
+   first.
 3. Give create a tool deadline of at least 10 minutes. It waits for the
    cluster to be ready, and cutting off the wait leaves it provisioning.
    Suppress stdout because it can contain credentials, and keep stderr visible
@@ -97,15 +99,16 @@ ask the user to sign in with `fly auth login` before continuing. Run
    `fly secrets list --app "${app:?}"`. Then deploy and check the app's
    health as in [deploy.md](deploy.md). This `fly deploy` does not inherit
    two things a deploy started by `fly launch` gets:
-   - If launch said the organization has no payment method and high
-     availability is turned off, add `--ha=false`. Otherwise the deploy
-     creates a second Machine.
+   - Set `ha=false` if launch printed "This organization has no payment
+     method, so high availability is turned off", and `ha=true` otherwise.
+     A plain `fly deploy` defaults to high availability and can add a spare
+     Machine for each process group that has services and no mounts.
    - If `fly.toml` has a `[deploy]` `seed_command`, the deploy will not run
      it. Before deploying, tell the user and agree how and when to run it
      once. If the app needs the seeded data to start, settle that first.
 
    ```bash
-   fly deploy --app "${app:?}"
+   fly deploy --app "${app:?}" --ha="${ha:?}"
    ```
 
 ## Existing apps and clusters
@@ -141,7 +144,7 @@ and `get_postgres_cluster` to discover clusters and check readiness, and
 `get_postgres_plans` to check plan availability. Use the cluster IDs these
 tools return; never infer a cluster from a similarly named app. See the
 [tool catalog](tools.md#managed-postgres-15-tools) for the available reads and
-writes. For MCP create, confirm the billable plan and pass it explicitly.
+writes. For MCP create or fork, confirm the billable plan and pass it explicitly.
 Keep the returned cluster ID and wait for readiness before using it. The same
 stop rule applies after a failed or unclear MCP create or fork. If CLI access
 is unavailable, use `list_postgres_clusters` for the read-only check.
