@@ -35,7 +35,9 @@ for PostGIS.
 Run from the app's source directory in a non-interactive shell. Continue only
 when the previous step succeeds. First run `fly auth whoami`. If it fails,
 ask the user to sign in with `fly auth login` before continuing. These steps
-assume the latest flyctl: run `fly version upgrade` first.
+assume the latest flyctl: run `fly version upgrade`, then check that
+`fly version` reports the latest release. If it does not, stop and tell the
+user.
 
 1. Confirm the org, an MPG-enabled region (see `fly platform regions`), and
    the database plan and cost with the user. In the commands below, set
@@ -54,9 +56,12 @@ assume the latest flyctl: run `fly version upgrade` first.
    Verify launch created a new app, and use its actual name from `fly.toml`
    for the remaining steps. Create the database only if launch closed with
    ``Your app is ready! Deploy with `flyctl deploy` ``. Any other closing
-   text is launch's advice for this app, and launch would not have deployed
-   it: act on it or settle it with the user first. No closing text means a
-   blank app: stop and tell the user.
+   text is launch's advice for this app, and it may ask for changes before
+   deploying: act on it or settle it with the user first, without deploying.
+   No closing text means a blank app: stop and tell the user. If `fly.toml`
+   has a `[deploy]` `seed_command`, the first deploy will not run it: before
+   creating the database, agree with the user how to run it once after the
+   release command and before the app needs the data, or stop.
 3. Give create a tool deadline of at least 10 minutes. It waits for the
    cluster to be ready, and cutting off the wait leaves it provisioning.
    Suppress stdout because it can contain credentials, and keep stderr visible
@@ -101,9 +106,8 @@ assume the latest flyctl: run `fly version upgrade` first.
      method, so high availability is turned off", and `ha=true` otherwise.
      A plain `fly deploy` defaults to high availability and can add a spare
      Machine for each process group that has services and no mounts.
-   - If `fly.toml` has a `[deploy]` `seed_command`, the deploy will not run
-     it. Before deploying, tell the user and agree how and when to run it
-     once. If the app needs the seeded data to start, settle that first.
+   - If `fly.toml` has a `[deploy]` `seed_command`, run it as agreed in
+     step 2. The deploy will not run it.
 
    ```bash
    fly deploy --app "${app:?}" --ha="${ha:?}"
