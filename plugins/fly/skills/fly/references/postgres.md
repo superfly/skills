@@ -94,11 +94,15 @@ ask the user to sign in with `fly auth login` before continuing. Run
    ```
 
 6. After attach succeeds, confirm `DATABASE_URL` is present with
-   `fly secrets list --app "${app:?}"`. Deploy and check the app's health as
-   in [deploy.md](deploy.md). If `fly.toml` has a `[deploy]` `seed_command`,
-   this `fly deploy` will not run it: flyctl runs the seed only in a deploy
-   that `fly launch` starts. Tell the user and agree how to run it once
-   after the deploy.
+   `fly secrets list --app "${app:?}"`. Then deploy and check the app's
+   health as in [deploy.md](deploy.md). This `fly deploy` does not inherit
+   two things a deploy started by `fly launch` gets:
+   - If launch said the organization has no payment method and high
+     availability is turned off, add `--ha=false`. Otherwise the deploy
+     creates a second Machine.
+   - If `fly.toml` has a `[deploy]` `seed_command`, the deploy will not run
+     it. Before deploying, tell the user and agree how and when to run it
+     once. If the app needs the seeded data to start, settle that first.
 
    ```bash
    fly deploy --app "${app:?}"
@@ -108,7 +112,7 @@ ask the user to sign in with `fly auth login` before continuing. Run
 
 `fly mpg detach` removes the attachment record and leaves the secret on the app.
 
-For changes to a live database (swapping or removing `DATABASE_URL`, cutover, moving clusters, detach, restore, failed apply recovery, enabling PostGIS with a rolling restart, and destroy), confirm the plan with the user and follow the [Managed Postgres docs](https://docs.fly.io/postgres).
+For changes to a live database (swapping or removing `DATABASE_URL`, cutover, moving clusters, detach, restore, failed apply recovery, adding PostGIS support to an existing cluster (a rolling restart), and destroy), confirm the plan with the user and follow the [Managed Postgres docs](https://docs.fly.io/postgres).
 
 ## Inspect and connect
 
@@ -134,7 +138,8 @@ its app.
 
 Managed Postgres access requires a separate grant. Use `list_postgres_clusters`
 and `get_postgres_cluster` to discover clusters and check readiness, and
-`get_postgres_plans` to check plan availability. See the
+`get_postgres_plans` to check plan availability. Use the cluster IDs these
+tools return; never infer a cluster from a similarly named app. See the
 [tool catalog](tools.md#managed-postgres-15-tools) for the available reads and
 writes. For MCP create, confirm the billable plan and pass it explicitly.
 Keep the returned cluster ID and wait for readiness before using it. The same

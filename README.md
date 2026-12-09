@@ -30,7 +30,7 @@ and the execution rules. Everything else is a reference loaded on demand:
 | `volumes.md` | Volumes, snapshots, mounts |
 | `secrets.md` | `fly secrets`, staged secrets, build secrets |
 | `networking.md` | IPs, certificates and custom domains, private networking, Flycast, WireGuard |
-| `postgres.md` | Managed Postgres (`fly mpg` and MCP) and unmanaged `fly postgres` |
+| `postgres.md` | Managed Postgres (`fly mpg` and MCP); points existing unmanaged `fly postgres` clusters to `fly postgres list` |
 | `storage.md` | Tigris object storage, Upstash Redis, extensions |
 | `operate.md` | Status, logs, SSH, console, troubleshooting playbooks |
 | `sprites.md` | Sprites: persistent remote Linux environments, inside and outside, services, checkpoints, policy, connectors and the gateway |
