@@ -27,7 +27,8 @@ older flyctl rejects `developer` as unknown, upgrade with `fly version upgrade`
 user and get approval before choosing a different plan. Never silently
 substitute a plan.
 
-At creation, `--pg-major-version` accepts 16, 17 (default) or 18.
+At creation, `--pg-major-version` accepts 16 or 17 (default); 18 is
+available only where it is enabled for the org.
 The images include pgvector. Pass `--enable-postgis-support` at creation
 for PostGIS.
 
