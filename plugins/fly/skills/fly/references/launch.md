@@ -6,8 +6,8 @@ one is needed), creates the app, and can deploy it.
 
 For a new app with a database, follow the
 [Managed Postgres recipe](postgres.md#launch-a-new-app-with-a-new-database).
-Create the app with `--no-deploy` and the four opt-outs below, then create and
-attach the confirmed database before the first deploy.
+Use `--no-deploy --no-db --no-redis --no-object-storage --no-github-workflow`,
+then create and attach the confirmed database before the first deploy.
 
 ## When to use which
 
@@ -16,13 +16,13 @@ intended image, app name, org slug, region code, repository URL, or directory.
 
 | Situation | Command |
 |---|---|
-| New app from this directory, deploy now | `fly launch --no-db --no-redis --no-object-storage --no-github-workflow` |
-| New app, inspect config before deploying | `fly launch --no-db --no-redis --no-object-storage --no-github-workflow --no-deploy`, review, then `fly deploy` |
-| Prebuilt image, no source | `fly launch --no-db --no-redis --no-object-storage --no-github-workflow --image "${image:?}" --name "${app:?}" --org "${org:?}" --region "${region:?}"` |
+| New app from this directory, deploy now | `fly launch --no-db` |
+| New app, inspect config before deploying | `fly launch --no-db --no-deploy`, review, then `fly deploy` |
+| Prebuilt image, no source | `fly launch --no-db --image "${image:?}" --name "${app:?}" --org "${org:?}" --region "${region:?}"` |
 | App already exists on Fly, no local `fly.toml` | `fly config save -a <app>` then `fly deploy` |
 | Only the app record, no config or deploy | `fly apps create <name> -o <org>` |
-| Second app from the same directory | `fly launch --no-db --no-redis --no-object-storage --no-github-workflow --copy-config --name "${app:?}"` |
-| Clone a GitHub repo and launch it | `fly launch --no-db --no-redis --no-object-storage --no-github-workflow --from "${repo_url:?}" --into "${dir:?}"` |
+| Second app from the same directory | `fly launch --no-db --copy-config --name "${app:?}"` |
+| Clone a GitHub repo and launch it | `fly launch --no-db --from "${repo_url:?}" --into "${dir:?}"` |
 
 `fly launch` on a directory that already has `fly.toml` offers to reuse the
 settings; `--copy-config` accepts that non-interactively.

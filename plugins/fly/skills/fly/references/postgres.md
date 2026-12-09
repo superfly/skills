@@ -6,8 +6,9 @@ and is identified by its cluster ID.
 ## Choose a plan
 
 Use Developer (`developer`) for development and hobby apps, and Basic or
-above for production. Developer includes up to 5 GB of storage. Basic and
-above bill for storage separately.
+above for production. Developer includes up to 5 GB of storage and starts at
+1 GB unless you set `--volume-size` to an initial size of up to 5 GB.
+Basic and above bill for storage separately.
 
 | Plan | CPU | RAM | Price/month |
 | --- | --- | --- | --- |
@@ -22,43 +23,50 @@ Always pass `--plan` to `fly mpg create`. Non-interactive create without it
 defaults to Basic ($38/month plus storage) when Basic is available. Current
 flyctl picks the cheapest eligible plan if the org cannot use Basic. If an
 older flyctl rejects `developer` as unknown, upgrade with `fly version upgrade`
-(Developer support starts at v0.5.26). If the plan is unavailable, tell the
+(Developer support starts at v0.5.15). If the plan is unavailable, tell the
 user and get approval before choosing a different plan. Never silently
 substitute a plan.
 
 At creation, `--pg-major-version` accepts 16, 17 (default) or 18 (v2 clusters
 only). The images include pgvector. Pass `--enable-postgis-support` at creation
-for PostGIS, or see the [extension docs](https://docs.fly.io/postgres/extensions)
-for enabling it later on v2.
+for PostGIS.
 
 ## Launch a new app with a new database
 
 Run from the app's source directory in a non-interactive shell. Continue only
-when the previous step succeeds.
+when the previous step succeeds. First run `fly auth whoami`. If it fails,
+ask the user to sign in with `fly auth login` before continuing. Run
+`fly version` and, if it reports a version older than v0.5.15, upgrade with
+`fly version upgrade` before creating resources.
 
 1. Confirm the org, an MPG-enabled region (see `fly platform regions`), and
    the database plan and cost with the user. In the commands below, set
    `org`, `region`, `app`, `db_name` (a unique cluster name), and `plan` to
    the agreed values. If a local `fly.toml` already exists, decide with the
    user whether to reuse its configuration before launching.
-2. Create the app and its config without deploying.
+2. Create the app and its config without deploying. Set `copy_config` to
+   `true` to reuse the existing `fly.toml` (`--copy-config`), or `false`
+   to replace it (`--copy-config=false`), according to the user's decision.
+   If there is no existing file, set it to `false`.
 
    ```bash
-   fly launch --name "${app:?}" --org "${org:?}" --region "${region:?}" --no-db --no-redis --no-object-storage --no-github-workflow --no-deploy
+   fly launch --name "${app:?}" --org "${org:?}" --region "${region:?}" --copy-config="${copy_config:?}" --no-db --no-redis --no-object-storage --no-github-workflow --no-deploy
    ```
 
    Verify launch created a new app, and use its actual name from `fly.toml`
    for the remaining steps.
-3. Create the cluster with a tool deadline. Create and attach can print
-   credential URLs. Suppress both output streams, leave debug and verbose
-   logging off, and keep flyctl logs private.
+3. Create the cluster with a tool deadline. Suppress stdout because it can
+   contain credentials, and keep stderr visible for errors. Leave debug and
+   verbose logging off and keep flyctl logs private.
 
    ```bash
-   fly mpg create --name "${db_name:?}" --org "${org:?}" --region "${region:?}" --plan "${plan:?}" >/dev/null 2>&1
+   fly mpg create --name "${db_name:?}" --org "${org:?}" --region "${region:?}" --plan "${plan:?}" >/dev/null
    ```
 
    After a failed or unclear create, fork, or restore, check state with the
-   list command below and stop. Report the result before any further attempt.
+   list command below using the mutation's org. To diagnose a create error,
+   you may also run `fly mpg plans --org "${org:?}"` or `fly version`. Report
+   the result and stop.
 4. Find the new cluster by name and region in the confirmed org, and set
    `cluster_id` to its ID.
 
@@ -76,6 +84,7 @@ when the previous step succeeds.
 
 5. Attach to stage the `DATABASE_URL` secret. Attach does not redeploy. The
    URL connects directly on Developer and through PgBouncer on Basic and above.
+   Suppress both output streams because even errors can include credentials.
 
    ```bash
    fly mpg attach "${cluster_id:?}" --app "${app:?}" >/dev/null 2>&1
@@ -93,11 +102,27 @@ when the previous step succeeds.
 
 `fly mpg detach` removes the attachment record and leaves the secret on the app.
 
-For changes to a live database (swapping or removing `DATABASE_URL`, cutover, moving clusters, detach, restore, failed apply recovery, and destroy), confirm the plan with the user and follow the [Managed Postgres docs](https://docs.fly.io/postgres).
+For changes to a live database (swapping or removing `DATABASE_URL`, cutover, moving clusters, detach, restore, failed apply recovery, enabling PostGIS with a rolling restart, and destroy), confirm the plan with the user and follow the [Managed Postgres docs](https://docs.fly.io/postgres).
 
-Managed Postgres endpoints are on the org's private network. For local access
-see `fly mpg connect` or `fly mpg proxy`. For an existing Unmanaged Postgres
-cluster, use `fly postgres list` to identify its app.
+## Inspect and connect
+
+Set `org` to the target org slug and `cluster_id` to the target cluster ID.
+Use text status to keep credentials out of the output. Managed Postgres
+endpoints are private. Use `connect` for an interactive psql session or
+`proxy` for a local client, and close the session or proxy when finished.
+
+```bash
+fly mpg list --org "${org:?}"
+fly mpg status "${cluster_id:?}"
+fly mpg connect "${cluster_id:?}"
+fly mpg proxy "${cluster_id:?}"
+fly mpg databases list "${cluster_id:?}"
+fly mpg backup list "${cluster_id:?}" --all
+fly mpg users list "${cluster_id:?}"
+```
+
+For an existing Unmanaged Postgres cluster, use `fly postgres list` to identify
+its app.
 
 ## Managed Postgres over MCP
 
