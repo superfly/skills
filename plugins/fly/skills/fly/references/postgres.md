@@ -54,7 +54,9 @@ ask the user to sign in with `fly auth login` before continuing. Run
    ```
 
    Verify launch created a new app, and use its actual name from `fly.toml`
-   for the remaining steps.
+   for the remaining steps. Read launch's output before creating the
+   database: if it says it continued with a blank app or warns that the app
+   is not ready to deploy, resolve that with the user first.
 3. Give create a tool deadline of at least 10 minutes. It waits for the
    cluster to be ready, and cutting off the wait leaves it provisioning.
    Suppress stdout because it can contain credentials, and keep stderr visible
