@@ -81,6 +81,8 @@ Flags after `--` go to the framework scanner.
 - Framework-specific tweaks (Rails, Phoenix, Django, Laravel, Node, Go, Rust,
   Python, static sites). Scanners can patch the app to bind `0.0.0.0` and read
   `PORT`; keep those changes.
+- For app-only `fly launch --no-db`, the scanner may provision Upstash Redis
+  or Tigris object storage, each a separate billable resource.
 - Optionally `.github/workflows/fly-deploy.yml` using a deploy token.
 
 ## Naming and placement

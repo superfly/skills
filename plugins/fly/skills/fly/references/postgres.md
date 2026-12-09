@@ -27,8 +27,8 @@ older flyctl rejects `developer` as unknown, upgrade with `fly version upgrade`
 user and get approval before choosing a different plan. Never silently
 substitute a plan.
 
-At creation, `--pg-major-version` accepts 16, 17 (default) or 18 (v2 clusters
-only). The images include pgvector. Pass `--enable-postgis-support` at creation
+At creation, `--pg-major-version` accepts 16, 17 (default) or 18.
+The images include pgvector. Pass `--enable-postgis-support` at creation
 for PostGIS.
 
 ## Launch a new app with a new database
@@ -55,9 +55,10 @@ ask the user to sign in with `fly auth login` before continuing. Run
 
    Verify launch created a new app, and use its actual name from `fly.toml`
    for the remaining steps.
-3. Create the cluster with a tool deadline. Suppress stdout because it can
-   contain credentials, and keep stderr visible for errors. Leave debug and
-   verbose logging off and keep flyctl logs private.
+3. Give create a tool deadline of at least 10 minutes. It waits for the
+   cluster to be ready, and cutting off the wait leaves it provisioning.
+   Suppress stdout because it can contain credentials, and keep stderr visible
+   for errors. Leave debug and verbose logging off and keep flyctl logs private.
 
    ```bash
    fly mpg create --name "${db_name:?}" --org "${org:?}" --region "${region:?}" --plan "${plan:?}" >/dev/null
@@ -65,8 +66,7 @@ ask the user to sign in with `fly auth login` before continuing. Run
 
    After a failed or unclear create, fork, or restore, check state with the
    list command below using the mutation's org. To diagnose a create error,
-   you may also run `fly mpg plans --org "${org:?}"` or `fly version`. Report
-   the result and stop.
+   you may also run `fly version`. Report the result and stop.
 4. Find the new cluster by name and region in the confirmed org, and set
    `cluster_id` to its ID.
 
