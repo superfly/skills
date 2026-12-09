@@ -241,9 +241,9 @@ both references and return one composed answer.
 
 ## Composition patterns
 
-- **First deploy without a database**: launch (create app and `fly.toml`), configure (ports,
+- **First deploy of an app that uses no Postgres** (SQLite included): launch (create app and `fly.toml`), configure (ports,
   processes, env), secrets, deploy, operate (verify health).
-- **New app with a database**: follow the
+- **New app that needs a new Postgres database**: follow the
   [Managed Postgres recipe](references/postgres.md#launch-a-new-app-with-a-new-database)
   to confirm the plan, launch without deploying, create and attach, then deploy.
   For an existing app or cluster, follow the
