@@ -96,8 +96,9 @@ ship or sign up.
   even if the source already has a `fly.toml`.
 - For an app-only deploy, run `fly deploy` if `fly.toml` exists here, or use
   [launch.md](references/launch.md) to create the app. When creating a new
-  app whose source needs a database (its dependencies or settings expect
-  Postgres or `DATABASE_URL`), use the recipe above instead.
+  app whose source needs a new Postgres database (it uses a Postgres
+  driver; `DATABASE_URL` alone can point at SQLite), use the recipe above
+  instead.
 - For an interactive app-only launch, announce that `fly launch` creates
   the app from this directory and prompts for sign-in if needed. Do not ask
   the user to run `fly auth login` separately first on that path.

@@ -130,11 +130,19 @@ endpoints are private. Use `connect` for an interactive psql session or
 ```bash
 fly mpg list --org "${org:?}"
 fly mpg status "${cluster_id:?}"
-fly mpg connect "${cluster_id:?}"
-fly mpg proxy "${cluster_id:?}"
 fly mpg databases list "${cluster_id:?}"
 fly mpg backup list "${cluster_id:?}" --all
 fly mpg users list "${cluster_id:?}"
+```
+
+Then, as needed, one of these; each stays open until you close it:
+
+```bash
+fly mpg connect "${cluster_id:?}"   # interactive psql
+```
+
+```bash
+fly mpg proxy "${cluster_id:?}"     # local port for your own client
 ```
 
 For an existing Unmanaged Postgres cluster, use `fly postgres list` to identify
