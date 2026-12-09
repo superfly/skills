@@ -118,7 +118,7 @@ user.
 
 `fly mpg detach` removes the attachment record and leaves the secret on the app.
 
-For changes to a live database (swapping or removing `DATABASE_URL`, cutover, moving clusters, detach, restore, failed apply recovery, adding PostGIS support to an existing cluster (a rolling restart), and destroy), confirm the plan with the user and follow the [Managed Postgres docs](https://docs.fly.io/postgres).
+For a new app that will use an existing cluster, and for changes to a live database (swapping or removing `DATABASE_URL`, cutover, moving clusters, detach, restore, failed apply recovery, adding PostGIS support to an existing cluster (a rolling restart), and destroy), confirm the plan with the user and follow the [Managed Postgres docs](https://docs.fly.io/postgres).
 
 ## Inspect and connect
 
