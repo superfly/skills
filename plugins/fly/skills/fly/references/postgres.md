@@ -50,7 +50,7 @@ user.
    If there is no existing file, set it to `false`.
 
    ```bash
-   fly launch --name "${app:?}" --org "${org:?}" --region "${region:?}" --copy-config="${copy_config:?}" --no-db --no-redis --no-object-storage --no-github-workflow --no-deploy
+   fly launch --name "${app:?}" --org "${org:?}" --region "${region:?}" --copy-config="${copy_config:?}" --no-db --no-redis --no-object-storage --no-github-workflow --no-deploy </dev/null
    ```
 
    Verify launch created a new app, and use its actual name from `fly.toml`

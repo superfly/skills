@@ -4,7 +4,7 @@
 running app. It detects the framework, writes `fly.toml` (and a Dockerfile when
 one is needed), creates the app, and can deploy it.
 
-For a new app with a database, follow the
+For a new app that needs a new Postgres database, follow the
 [Managed Postgres recipe](postgres.md#launch-a-new-app-with-a-new-database).
 Use `--no-deploy --no-db --no-redis --no-object-storage --no-github-workflow`,
 then create and attach the confirmed database before the first deploy.

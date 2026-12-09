@@ -91,7 +91,7 @@ diagnostic and configuration work; it is friction when the user just wants to
 ship or sign up.
 
 **Deploy-from-cwd** ("deploy", "ship this", "put it on Fly"):
-- For a first deploy of a new app with a new database, start with the
+- For a first deploy of a new app that needs a new Postgres database, start with the
   [Managed Postgres recipe](references/postgres.md#launch-a-new-app-with-a-new-database)
   even if the source already has a `fly.toml`.
 - For an app-only deploy, run `fly deploy` if `fly.toml` exists here, or use
