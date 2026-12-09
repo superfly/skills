@@ -20,12 +20,10 @@ Basic and above bill for storage separately.
 | Performance | performance ×8 | 64 GB | $1,922 |
 
 Always pass `--plan` to `fly mpg create`. Non-interactive create without it
-defaults to Basic ($38/month plus storage) when Basic is available. Current
-flyctl picks the cheapest eligible plan if the org cannot use Basic. If an
-older flyctl rejects `developer` as unknown, upgrade with `fly version upgrade`
-(Developer support starts at v0.5.15). If the plan is unavailable, tell the
-user and get approval before choosing a different plan. Never silently
-substitute a plan.
+defaults to Basic ($38/month plus storage) when Basic is available, or to the
+cheapest eligible plan if the org cannot use Basic. If the plan is unavailable
+for the org, tell the user and get approval before choosing a different plan.
+Never silently substitute a plan.
 
 At creation, `--pg-major-version` accepts 16 or 17 (default); 18 is
 available only where it is enabled for the org.
@@ -36,9 +34,8 @@ for PostGIS.
 
 Run from the app's source directory in a non-interactive shell. Continue only
 when the previous step succeeds. First run `fly auth whoami`. If it fails,
-ask the user to sign in with `fly auth login` before continuing. Run
-`fly version` and, if it reports a version older than v0.5.15, upgrade with
-`fly version upgrade` before creating resources.
+ask the user to sign in with `fly auth login` before continuing. These steps
+assume the latest flyctl: run `fly version upgrade` first.
 
 1. Confirm the org, an MPG-enabled region (see `fly platform regions`), and
    the database plan and cost with the user. In the commands below, set
@@ -55,11 +52,11 @@ ask the user to sign in with `fly auth login` before continuing. Run
    ```
 
    Verify launch created a new app, and use its actual name from `fly.toml`
-   for the remaining steps. Read launch's output before creating the
-   database: if it says it continued with a blank app or warns that the app
-   is not ready to deploy (for example, "Correct the errors and run 'fly
-   deploy'" or "Before proceeding, make sure"), resolve that with the user
-   first.
+   for the remaining steps. Create the database only if launch closed with
+   ``Your app is ready! Deploy with `flyctl deploy` ``. Any other closing
+   text is launch's advice for this app, and launch would not have deployed
+   it: act on it or settle it with the user first. No closing text means a
+   blank app: stop and tell the user.
 3. Give create a tool deadline of at least 10 minutes. It waits for the
    cluster to be ready, and cutting off the wait leaves it provisioning.
    Suppress stdout because it can contain credentials, and keep stderr visible
@@ -97,8 +94,9 @@ ask the user to sign in with `fly auth login` before continuing. Run
 
 6. After attach succeeds, confirm `DATABASE_URL` is present with
    `fly secrets list --app "${app:?}"`. Then deploy and check the app's
-   health as in [deploy.md](deploy.md). This `fly deploy` does not inherit
-   two things a deploy started by `fly launch` gets:
+   health as in [deploy.md](deploy.md). This `fly deploy` stands in for the
+   one `fly launch` would have run; step 2 checked launch's go-ahead. Launch
+   passes its own deploy two more things:
    - Set `ha=false` if launch printed "This organization has no payment
      method, so high availability is turned off", and `ha=true` otherwise.
      A plain `fly deploy` defaults to high availability and can add a spare
