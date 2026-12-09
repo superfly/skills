@@ -95,7 +95,10 @@ ask the user to sign in with `fly auth login` before continuing. Run
 
 6. After attach succeeds, confirm `DATABASE_URL` is present with
    `fly secrets list --app "${app:?}"`. Deploy and check the app's health as
-   in [deploy.md](deploy.md).
+   in [deploy.md](deploy.md). If `fly.toml` has a `[deploy]` `seed_command`,
+   this `fly deploy` will not run it: flyctl runs the seed only in a deploy
+   that `fly launch` starts. Tell the user and agree how to run it once
+   after the deploy.
 
    ```bash
    fly deploy --app "${app:?}"
