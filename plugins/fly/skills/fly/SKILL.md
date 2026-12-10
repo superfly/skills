@@ -97,8 +97,9 @@ ship or sign up.
 - For a first deploy of a new app that will use an existing Managed Postgres
   cluster, confirm the cluster with the user and follow the
   [Managed Postgres docs](https://docs.fly.io/postgres) before the first deploy.
-  For an existing Unmanaged Postgres app, confirm it with the user and run
-  `fly postgres attach <pg-app> -a <app>` before the first deploy.
+  For an existing Unmanaged Postgres app, confirm it with the user and, before
+  the first deploy, run `fly postgres attach "${pg_app:?}" -a "${app:?}" >/dev/null`
+  (its stdout contains the password).
 - For an app-only deploy, run `fly deploy` if `fly.toml` exists here, or use
   [launch.md](references/launch.md) to create the app. When creating a new
   app whose source needs a new Postgres database (it uses a Postgres

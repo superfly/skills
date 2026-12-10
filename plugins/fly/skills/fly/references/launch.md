@@ -11,7 +11,8 @@ then create and attach the confirmed database before the first deploy.
 For a new app that will use an existing Managed Postgres cluster, confirm the
 cluster with the user and follow the [Managed Postgres docs](https://docs.fly.io/postgres)
 before the first deploy. For an existing Unmanaged Postgres app, confirm it with
-the user and run `fly postgres attach <pg-app> -a <app>` before the first deploy.
+the user and, before the first deploy, run
+`fly postgres attach "${pg_app:?}" -a "${app:?}" >/dev/null` (its stdout contains the password).
 
 ## When to use which
 

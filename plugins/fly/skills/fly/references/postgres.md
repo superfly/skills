@@ -146,8 +146,10 @@ fly mpg proxy "${cluster_id:?}"     # local port for your own client
 ```
 
 For an existing Unmanaged Postgres cluster, use `fly postgres list` to identify
-its app. To give a new app access to it, confirm the app with the user and run
-`fly postgres attach <pg-app> -a <app>` before the new app's first deploy.
+its app. To give a new app access to it, confirm the app with the user and, before
+the new app's first deploy, run
+`fly postgres attach "${pg_app:?}" -a "${app:?}" >/dev/null` (its stdout contains the
+password). Confirm with `fly secrets list -a "${app:?}"`.
 
 ## Managed Postgres over MCP
 
