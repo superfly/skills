@@ -64,7 +64,8 @@ user.
    creating the database, agree with the user how to run it once after the
    release command and before the app needs the data, or stop.
 3. Give create a tool deadline of at least 10 minutes. It waits for the
-   cluster to be ready, and cutting off the wait leaves it provisioning.
+   cluster to be ready, then fetches credentials; if the wait is cut off, the
+   cluster may still be provisioning or may already be ready.
    Suppress stdout because it can contain credentials, and keep stderr visible
    for errors. Leave debug and verbose logging off and keep flyctl logs private.
 
