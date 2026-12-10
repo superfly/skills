@@ -8,9 +8,10 @@ For a new app that needs a new Postgres database, follow the
 [Managed Postgres recipe](postgres.md#launch-a-new-app-with-a-new-database).
 Use `--no-deploy --no-db --no-redis --no-object-storage --no-github-workflow`,
 then create and attach the confirmed database before the first deploy.
-For a new app that will use an existing Postgres cluster, confirm the cluster
-with the user and follow the [Managed Postgres docs](https://docs.fly.io/postgres)
-before the first deploy.
+For a new app that will use an existing Managed Postgres cluster, confirm the
+cluster with the user and follow the [Managed Postgres docs](https://docs.fly.io/postgres)
+before the first deploy. For an existing Unmanaged Postgres app, confirm it with
+the user and run `fly postgres attach <pg-app> -a <app>` before the first deploy.
 
 ## When to use which
 
