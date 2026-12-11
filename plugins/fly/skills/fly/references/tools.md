@@ -91,7 +91,7 @@ App creation, deployment, general Machine configuration updates, IP and certific
 | `list_app_certificates` | List certificates for app. Requires explicit fly:certificates:read authorization. |
 | `get_app_certificate` | Get certificate details. Requires explicit fly:certificates:read authorization. |
 
-## Managed Postgres (14 tools)
+## Managed Postgres (15 tools)
 
 Tools must be available and authorized by the connection. See the [Managed Postgres workflow](postgres.md) for target selection, asynchronous operations, query privacy, and unsupported operations.
 
@@ -111,6 +111,7 @@ Tools must be available and authorized by the connection. See the [Managed Postg
 | `list_postgres_users` | List all Postgres users within a specific cluster. |
 | `list_postgres_active_queries` | List active queries in the supplied database. Returns full query text and durations in seconds. |
 | `list_postgres_slow_queries` | List the top 20 queries by cumulative total execution time, excluding the postgres database. Uses the latest available metrics within the lookback range; statistics are cumulative PostgreSQL counters, not deltas over that range. Returns full query text and execution times in seconds. |
+| `query_postgres_database` | Run one read-only SQL query on a database and return columns, rows, and row_count. Queries time out after 5 seconds and fail above 1000 rows, so add a LIMIT. |
 
 ## Sprites: discovery and lifecycle (6 tools)
 

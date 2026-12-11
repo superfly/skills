@@ -1,127 +1,170 @@
-# Postgres: Managed Postgres and unmanaged clusters
+# Managed Postgres
 
-Fly has two Postgres offerings. **Managed Postgres (MPG)** is a service Fly
-operates (backups, HA, failover, monitoring, connection pooling), identified
-by a cluster ID and driven with `fly mpg` and the MCP tools. **Unmanaged
-Postgres** (`fly postgres`) is a Fly app running Postgres on Machines and
-volumes in your org that you operate yourself. New work should use MPG unless
-the user asks for the app-based cluster.
+Use Managed Postgres (MPG) for new work. A cluster belongs to an organization
+and is identified by its cluster ID.
 
-## Managed Postgres with flyctl
+## Choose a plan
+
+Use Developer (`developer`) for development and hobby apps, and Basic or
+above for production. Developer includes up to 5 GB of storage and starts at
+1 GB unless you set `--volume-size` to an initial size of up to 5 GB.
+Basic and above bill for storage separately.
+
+| Plan | CPU | RAM | Price/month |
+| --- | --- | --- | --- |
+| Developer | shared ×1 | 256 MB | $4 |
+| Basic | shared ×2 | 1 GB | $38 |
+| Starter | shared ×2 | 2 GB | $72 |
+| Launch | performance ×2 | 8 GB | $282 |
+| Scale | performance ×4 | 32 GB | $962 |
+| Performance | performance ×8 | 64 GB | $1,922 |
+
+Always pass `--plan` to `fly mpg create`. Non-interactive create without it
+defaults to Basic ($38/month plus storage) when Basic is available, or to the
+cheapest eligible plan if the org cannot use Basic. If the plan is unavailable
+for the org, tell the user and get approval before choosing a different plan.
+Never silently substitute a plan.
+
+At creation, `--pg-major-version` accepts 16 or 17 (default); 18 is
+available only where it is enabled for the org.
+The images include pgvector. Pass `--enable-postgis-support` at creation
+for PostGIS.
+
+## Launch a new app with a new database
+
+Run from the app's source directory in a non-interactive shell. Continue only
+when the previous step succeeds. First run `fly auth whoami`. If it fails,
+ask the user to sign in with `fly auth login` before continuing. These steps
+assume the latest flyctl: run `fly version upgrade`, then check that
+`fly version` reports the latest release. If it does not, stop and tell the
+user.
+
+1. Confirm the org, an MPG-enabled region (see `fly platform regions`), and
+   the database plan and cost with the user. In the commands below, set
+   `org`, `region`, `app`, `db_name` (a unique cluster name), and `plan` to
+   the agreed values. If a local `fly.toml` already exists, decide with the
+   user whether to reuse its configuration before launching.
+2. Create the app and its config without deploying. Set `copy_config` to
+   `true` to reuse the existing `fly.toml` (`--copy-config`), or `false`
+   to replace it (`--copy-config=false`), according to the user's decision.
+   If there is no existing file, set it to `false`.
+
+   ```bash
+   fly launch --name "${app:?}" --org "${org:?}" --region "${region:?}" --copy-config="${copy_config:?}" --no-db --no-redis --no-object-storage --no-github-workflow --no-deploy </dev/null
+   ```
+
+   Verify launch created a new app, and use its actual name from `fly.toml`
+   for the remaining steps. Continue to the database once launch closed with
+   ``Your app is ready! Deploy with `flyctl deploy` ``. Any other closing
+   text is launch's advice for this app, and it may ask for changes before
+   deploying: act on it or settle it with the user, without deploying, then
+   continue.
+   No closing text means a blank app: stop and tell the user. If `fly.toml`
+   has a `[deploy]` `seed_command`, the first deploy will not run it: before
+   creating the database, agree with the user how to run it once after the
+   release command and before the app needs the data, or stop.
+3. Give create a tool deadline of at least 10 minutes. It waits for the
+   cluster to be ready, then fetches credentials; if the wait is cut off, the
+   cluster may still be provisioning or may already be ready.
+   Suppress stdout because it can contain credentials, and keep stderr visible
+   for errors. Leave debug and verbose logging off and keep flyctl logs private.
+
+   ```bash
+   fly mpg create --name "${db_name:?}" --org "${org:?}" --region "${region:?}" --plan "${plan:?}" >/dev/null
+   ```
+
+   After a failed or unclear create, fork, or restore, check state with the
+   list command below using the mutation's org. To diagnose a create error,
+   you may also run `fly version`. Report the result and stop.
+4. Find the new cluster by name and region in the confirmed org, and set
+   `cluster_id` to its ID.
+
+   ```bash
+   fly mpg list --org "${org:?}"
+   ```
+
+   Wait for `ready` before attaching. Stop if the match is ambiguous, the
+   cluster fails, or readiness times out. Use text status because JSON status
+   includes credentials.
+
+   ```bash
+   fly mpg status "${cluster_id:?}"
+   ```
+
+5. Attach to stage the `DATABASE_URL` secret. Attach does not redeploy. The
+   URL connects directly on Developer and through PgBouncer on Basic and above.
+   Suppress both output streams because even errors can include credentials.
+
+   ```bash
+   fly mpg attach "${cluster_id:?}" --app "${app:?}" >/dev/null 2>&1
+   ```
+
+6. After attach succeeds, confirm `DATABASE_URL` is present with
+   `fly secrets list --app "${app:?}"`. Then deploy and check the app's
+   health as in [deploy.md](deploy.md). This `fly deploy` stands in for the
+   one `fly launch` would have run; step 2 checked launch's go-ahead. Launch
+   passes its own deploy two more things:
+   - Set `ha=false` if launch printed "This organization has no payment
+     method, so high availability is turned off", and `ha=true` otherwise.
+     A plain `fly deploy` defaults to high availability and can add a spare
+     Machine for each process group that has services and no mounts.
+   - If `fly.toml` has a `[deploy]` `seed_command`, run it as agreed in
+     step 2. The deploy will not run it.
+
+   ```bash
+   fly deploy --app "${app:?}" --ha="${ha:?}"
+   ```
+
+## Existing apps and clusters
+
+`fly mpg detach` removes the attachment record and leaves the secret on the app.
+
+For a new app that will use an existing Managed Postgres cluster, and for changes to a live database (swapping or removing `DATABASE_URL`, cutover, moving clusters, detach, restore, failed apply recovery, adding PostGIS support to an existing cluster (a rolling restart), and destroy), confirm the plan with the user and follow the [Managed Postgres docs](https://docs.fly.io/postgres). For a new app, do this before its first deploy.
+
+## Inspect and connect
+
+Set `org` to the target org slug and `cluster_id` to the target cluster ID.
+Use text status to keep credentials out of the output. Managed Postgres
+endpoints are private. Use `connect` for an interactive psql session or
+`proxy` for a local client, and close the session or proxy when finished.
 
 ```bash
-fly mpg list [-o <org>]                                    # clusters and IDs
-fly mpg status <cluster-id> [--json]                       # state, plan, region, endpoints
-fly mpg create -n <name> -o <org> -r <region> --plan Basic --volume-size 10 [--pg-major-version 17] [--enable-postgis-support]
-fly mpg attach <cluster-id> -a <app> [--database <db>] [--username <user>] [--variable-name DATABASE_URL]
-fly mpg detach <cluster-id> -a <app>                       # removes the secret from the app
-fly mpg connect <cluster-id> [-d <db>] [-u <user>]         # psql
-fly mpg proxy <cluster-id> [-p 16380]                      # local port for your own client
-fly mpg databases list|create <cluster-id>
-fly mpg databases extensions list|enable <cluster-id> ...  # read its help for exact args
-fly mpg users list|create|delete|rotate-password|set-role <cluster-id> ...
-fly mpg backup list|create <cluster-id>
-fly mpg restore <cluster-id> --backup-id <id> [-n <name>]  # into a NEW cluster
-fly mpg restore <cluster-id> --pitr-time 2026-06-01T12:00:00Z [-n <name>]
-fly mpg fork <cluster-id> [-n <name>] [--plan <plan>]      # new cluster from current data
-fly mpg destroy <cluster-id> [-y]                          # irreversible
+fly mpg list --org "${org:?}"
+fly mpg status "${cluster_id:?}"
+fly mpg databases list "${cluster_id:?}"
+fly mpg backup list "${cluster_id:?}" --all
+fly mpg users list "${cluster_id:?}"
 ```
 
-Plans: `Basic` (shared-2x, 1 GB), `Starter` (shared-2x, 2 GB), `Launch`
-(performance-2x, 8 GB), `Scale` (performance-4x, 32 GB), `Performance`
-(performance-8x, 64 GB). Storage is billed per GB. Postgres 16 or 17 at
-creation; there is no in-place major upgrade, so an upgrade is a new cluster
-plus `pg_dump`/`pg_restore`. `pgvector` is included; PostGIS must be enabled
-at creation. Every plan includes HA, backups and pooling.
+Then, as needed, one of these; each stays open until you close it:
 
-Workflow for "add a database to my app":
+```bash
+fly mpg connect "${cluster_id:?}"   # interactive psql
+```
 
-1. `fly mpg list` to check for an existing cluster to reuse.
-2. Confirm org, region (next to the app's `primary_region`), plan and size;
-   this is a billable resource. Create.
-3. Provisioning is asynchronous. Poll `fly mpg status` until ready. An
-   accepted request is not a ready database.
-4. `fly mpg attach <id> -a <app>` sets `DATABASE_URL` (or `--variable-name`)
-   as a secret and redeploys unless the app has no Machines yet.
-5. Verify with `fly secrets list -a <app>` (the name and digest, never the
-   value) and, after deploy, the app's own health.
+```bash
+fly mpg proxy "${cluster_id:?}"     # local port for your own client
+```
 
-Connection pooling is on by default; the attached URL points at the cluster's
-private endpoint, reachable from the org network only. For local access use
-`fly mpg proxy` or `fly mpg connect`.
-
-### Backups, restore, fork
-
-Backups are automatic with point-in-time recovery inside the retention
-window. `fly mpg backup create` takes an extra one; `fly mpg restore` always
-provisions a **new** cluster (billed separately) and leaves the source alone,
-so a "restore in place" is: restore to a new cluster, verify, re-attach the
-app to the new cluster ID, then destroy the old one when the user says so.
-`fly mpg fork` is the same mechanism from the current data, for staging
-copies and upgrade rehearsals.
-
-### Destroy
-
-`fly mpg destroy` deletes the cluster and all data with no undo. Confirm the
-exact cluster ID and name, check `fly mpg backup list`, detach apps first,
-and state what is lost.
+For an existing Unmanaged Postgres cluster, use `fly postgres list` to identify
+its app. To give a new app access to it, confirm the app with the user and, before
+the new app's first deploy, run
+`fly postgres attach "${pg_app:?}" -a "${app:?}" >/dev/null` (its stdout contains the
+password). Confirm with `fly secrets list -a "${app:?}"`.
 
 ## Managed Postgres over MCP
 
-Tools must be available and granted; Managed Postgres access is separate from
-app access, and listing organizations does not imply it.
+Managed Postgres access requires a separate grant. Use `list_postgres_clusters`
+and `get_postgres_cluster` to discover clusters and check readiness, and
+`get_postgres_plans` to check plan availability. Use the cluster IDs these
+tools return; never infer a cluster from a similarly named app. See the
+[tool catalog](tools.md#managed-postgres-15-tools) for the available reads and
+writes. For MCP create or fork, confirm the billable plan and pass it explicitly.
+Keep the returned cluster ID and wait for readiness before using it. The same
+stop rule applies after a failed or unclear MCP create or fork. If CLI access
+is unavailable, use `list_postgres_clusters` for the read-only check.
+SQL results and active or slow query text can contain sensitive data.
+Summarize findings without repeating sensitive values. Attach, detach, restore,
+and destroy require flyctl.
 
-- Discover: `list_postgres_clusters` for an authorized org,
-  `get_postgres_cluster` (status, and endpoints once ready). Use the IDs it
-  returns; never infer a cluster from a similarly named app.
-- Create or fork: `get_postgres_plans` (cheapest first, which is not
-  permission to pick one), then `create_postgres_cluster` or
-  `fork_postgres_cluster` after the user confirms the billable resource.
-  Record the returned ID. Poll `get_postgres_cluster` until ready. After a
-  timeout, list clusters before retrying; never create duplicates to recover
-  an unknown outcome.
-- Databases and extensions: `list_postgres_databases` then
-  `create_postgres_database`; `list_postgres_extensions` for the exact
-  database then `enable_postgres_extension`. PostGIS needs a PostGIS-enabled
-  cluster. Verify by listing again.
-- Backups: `list_postgres_backups` then `create_postgres_backup`; one at a
-  time, asynchronous, not usable until complete. No restore or PITR tool.
-- Users: `list_postgres_users` only; no creation, password change or
-  password retrieval.
-- Diagnostics: `list_postgres_active_queries`, `list_postgres_slow_queries`
-  return **full query text**, which can carry credentials and personal data.
-  The hook asks before either. Summarize timings and patterns; do not repeat
-  literals. Slow-query counters are cumulative totals, not deltas for the
-  lookback window.
-
-Not exposed over MCP: deletion, attach/detach, users and passwords, restore,
-arbitrary SQL. Say so and use `fly mpg` for those steps; do not simulate them.
-
-## Unmanaged Postgres (`fly postgres`)
-
-An app named by you, running Postgres on Machines with volumes, managed by
-`repmgr` (`--flex`, default).
-
-```bash
-fly postgres create -n <name> -o <org> -r <region> [--initial-cluster-size 1|3] [--vm-size shared-cpu-1x] [--volume-size 10] [--enable-backups]
-fly postgres attach <pg-app> -a <app> [--database-name <db>] [--database-user <user>] [--variable-name DATABASE_URL]
-fly postgres detach <pg-app> -a <app>
-fly postgres connect -a <pg-app>                 # psql on the primary
-fly postgres list
-fly postgres db list|create -a <pg-app>
-fly postgres users list|create -a <pg-app>
-fly postgres config show|update -a <pg-app>
-fly postgres failover -a <pg-app>                # interrupts connections
-fly postgres restart -a <pg-app>
-fly postgres backup list|create|restore -a <pg-app>   # with --enable-backups (Tigris WAL)
-fly postgres import <source-uri> -a <pg-app>
-fly postgres events list -a <pg-app>
-```
-
-Because it is an ordinary app, everything in [machines.md](machines.md),
-[volumes.md](volumes.md) and [scale.md](scale.md) applies: `fly status -a
-<pg-app>`, `fly volumes list`, `fly logs`, `fly ssh console`. You are
-responsible for upgrades, disk space (`fly volumes extend`), replicas and
-snapshots. Point that out when a user picks it for production.
-
-Checked against flyctl v0.4.123, docs.fly.io/mpg and mcp.fly.io on 2026-10-28.
+Checked against flyctl v0.5.29 and the [Managed Postgres docs](https://docs.fly.io/postgres) on 2026-12-09.

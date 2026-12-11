@@ -2,20 +2,32 @@
 
 `fly launch` is the one-command path from a source directory or an image to a
 running app. It detects the framework, writes `fly.toml` (and a Dockerfile when
-one is needed), creates the app, optionally provisions a database and object
-storage, and deploys.
+one is needed), creates the app, and can deploy it.
+
+For a new app that needs a new Postgres database, follow the
+[Managed Postgres recipe](postgres.md#launch-a-new-app-with-a-new-database).
+Use `--no-deploy --no-db --no-redis --no-object-storage --no-github-workflow`,
+then create and attach the confirmed database before the first deploy.
+For a new app that will use an existing Managed Postgres cluster, confirm the
+cluster with the user and follow the [Managed Postgres docs](https://docs.fly.io/postgres)
+before the first deploy. For an existing Unmanaged Postgres app, confirm it with
+the user and, before the first deploy, run
+`fly postgres attach "${pg_app:?}" -a "${app:?}" >/dev/null` (its stdout contains the password).
 
 ## When to use which
 
+For the app-only launch commands below, set any shell variables to the
+intended image, app name, org slug, region code, repository URL, or directory.
+
 | Situation | Command |
 |---|---|
-| New app from this directory, deploy now | `fly launch` |
-| New app, inspect config before deploying | `fly launch --no-deploy`, review, then `fly deploy` |
-| Prebuilt image, no source | `fly launch --image <ref> --name <app> --org <org> --region <code>` |
+| New app from this directory, deploy now | `fly launch --no-db` |
+| New app, inspect config before deploying | `fly launch --no-db --no-deploy`, review, then `fly deploy` |
+| Prebuilt image, no source | `fly launch --no-db --image "${image:?}" --name "${app:?}" --org "${org:?}" --region "${region:?}"` |
 | App already exists on Fly, no local `fly.toml` | `fly config save -a <app>` then `fly deploy` |
 | Only the app record, no config or deploy | `fly apps create <name> -o <org>` |
-| Second app from the same directory | `fly launch --copy-config --name <new>` |
-| Clone a GitHub repo and launch it | `fly launch --from <repo-url> --into <dir>` |
+| Second app from the same directory | `fly launch --no-db --copy-config --name "${app:?}"` |
+| Clone a GitHub repo and launch it | `fly launch --no-db --from "${repo_url:?}" --into "${dir:?}"` |
 
 `fly launch` on a directory that already has `fly.toml` offers to reuse the
 settings; `--copy-config` accepts that non-interactively.
@@ -30,7 +42,7 @@ settings; `--copy-config` accepts that non-interactively.
    settings. Use `--yes` (`-y`) only when the user asked for an unattended run
    or you are supplying every setting on the command line.
 4. Read the generated `fly.toml` and report the app name, region, port,
-   Machine size and any databases it created before the deploy proceeds.
+   and Machine size after a launch that uses `--no-deploy`, before deploying.
 5. Verify as in [deploy.md](deploy.md): the deploy output, then `fly status`.
 
 Useful flags:
@@ -49,8 +61,8 @@ Useful flags:
 | `--ha` / `--ha=false` | Create a second Machine for redundancy (default true for apps with services). |
 | `--vm-size`, `--vm-cpus`, `--vm-memory`, `--vm-cpu-kind` | Initial Machine shape. |
 | `--volume <name:/path>` | Mount a volume. `--volume-initial-size <GB>` sizes it. |
-| `--db` / `--no-db` | Provision or skip a Postgres database. |
-| `--no-redis`, `--no-object-storage` | Skip those prompts. |
+| `--no-db` | Skip automatic database provisioning, including with `--no-deploy`. |
+| `--no-redis`, `--no-object-storage` | Skip provisioning Redis and object storage. |
 | `--no-public-ips` | Do not allocate public IPs (internal apps). |
 | `--flycast` | Allocate a private Flycast IPv6 instead. |
 | `--no-github-workflow` | Skip generating a GitHub Actions deploy workflow. |
@@ -74,8 +86,8 @@ Flags after `--` go to the framework scanner.
 - Framework-specific tweaks (Rails, Phoenix, Django, Laravel, Node, Go, Rust,
   Python, static sites). Scanners can patch the app to bind `0.0.0.0` and read
   `PORT`; keep those changes.
-- Optionally a Managed Postgres cluster attached as `DATABASE_URL`, a Tigris
-  bucket, or Upstash Redis, each a separate billable resource.
+- For app-only `fly launch --no-db`, the scanner may provision Upstash Redis
+  or Tigris object storage, each a separate billable resource.
 - Optionally `.github/workflows/fly-deploy.yml` using a deploy token.
 
 ## Naming and placement
@@ -107,4 +119,4 @@ organization cannot launch yet (billing, SSO, provider terms) and returns
 browser handoffs. It does not accept terms or change payment settings; the
 user does that in the browser. The MCP server does not create apps or deploy.
 
-Checked against flyctl v0.4.123 on 2026-10-28.
+Launch flags checked against flyctl v0.5.29 on 2026-12-09.
