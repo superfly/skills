@@ -25,8 +25,7 @@ cheapest eligible plan if the org cannot use Basic. If the plan is unavailable
 for the org, tell the user and get approval before choosing a different plan.
 Never silently substitute a plan.
 
-At creation, `--pg-major-version` accepts 16 or 17 (default); 18 is
-available only where it is enabled for the org.
+At creation, `--pg-major-version` accepts 16, 17 (default) or 18.
 The images include pgvector. Pass `--enable-postgis-support` at creation
 for PostGIS.
 
