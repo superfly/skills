@@ -543,11 +543,22 @@ FLY_FLAGS_WITH_VALUES = frozenset({
     "-a", "--app", "-c", "--config", "-o", "--org", "-t", "--access-token", "-r", "--region",
 })
 SPRITE_FLAGS_WITH_VALUES = frozenset({"-s", "--sprite", "-o", "--org"})
-FLYCTL_TARGET_FLAGS = {
-    "sprites": SPRITE_FLAGS_WITH_VALUES,
-    "mpg": frozenset({"-n", "--name"}),
-    "machine": frozenset({"--name"}),
-}
+
+
+def flyctl_words(argv: list[str]) -> list[str]:
+    # Cobra looks for the command before parsing its flags. In these groups
+    # only --debug and --verbose are switches during lookup. A bare --flag
+    # or -f consumes the next word, even before the group name.
+    value_flags = frozenset(
+        arg for arg in argv
+        if (arg.startswith("--") or (arg.startswith("-") and len(arg) == 2))
+        and arg not in ("--debug", "--verbose", "--")
+    )
+    words = normalize_flyctl_words(words_after(argv, value_flags))
+    if words and words[0] in ("sprites", "mpg", "machine", "redis"):
+        return words
+    # Other groups can define their own switches.
+    return normalize_flyctl_words(words_after(argv, FLY_FLAGS_WITH_VALUES))
 
 
 def match_table(
@@ -572,14 +583,7 @@ def bash_reason(command: str, depth: int = 0) -> str | None:
 def direct_reason(argv: list[str]) -> str | None:
     program = argv[0].rsplit("/", 1)[-1]
     if program in ("fly", "flyctl"):
-        words = words_after(argv[1:], FLY_FLAGS_WITH_VALUES)
-        # Target flags can precede the verb. Short flags have different
-        # meanings in other command groups.
-        if words:
-            group = FLYCTL_GROUP_ALIASES.get(words[0], words[0])
-            if group in FLYCTL_TARGET_FLAGS:
-                words = words_after(argv[1:], FLY_FLAGS_WITH_VALUES | FLYCTL_TARGET_FLAGS[group])
-        words = normalize_flyctl_words(words)
+        words = flyctl_words(argv[1:])
         hit = match_table(words, FLYCTL_DESTRUCTIVE)
         if hit:
             path, effect = hit
