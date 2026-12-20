@@ -92,6 +92,30 @@ class FlyGuardTests(unittest.TestCase):
             with self.subTest(command=command):
                 self.assert_asks(self.bash_output(command))
 
+    def test_resource_deletion_and_machine_creation(self):
+        for command, path in (
+            ("fly sprites destroy review-sprite", "sprites destroy"),
+            ("fly sprite delete review-sprite", "sprites destroy"),
+            ("flyctl sprites rm review-sprite", "sprites destroy"),
+            ("fly sprites -s review-sprite destroy", "sprites destroy"),
+            ("fly redis delete review-redis", "redis destroy"),
+            ("fly redis destroy review-redis", "redis destroy"),
+            ("fly mpg databases delete review-cluster --name review-db", "mpg databases delete"),
+            ("fly mpg database remove review-cluster --name review-db", "mpg databases delete"),
+            ("fly mpg db rm review-cluster --name review-db", "mpg databases delete"),
+            ("fly mpg dbs del review-cluster --name review-db", "mpg databases delete"),
+            ("fly mpg db --name review-db delete review-cluster", "mpg databases delete"),
+            ("fly machine run review-image", "machine run"),
+            ("fly m --name review-machine run review-image", "machine run"),
+            ("fly machine clone review-machine", "machine clone"),
+            ("flyctl -a review-app m create review-image", "machine create"),
+        ):
+            with self.subTest(command=command):
+                output = self.bash_output(command)
+                self.assertIn(f"`fly {path}`", output)
+                self.assert_asks(output)
+                self.assertNotIn("review-", output)
+
     def test_machine_execution(self):
         for command in (
             "fly machine exec machine-id 'rm -rf /data' -a review-app",
@@ -115,6 +139,11 @@ class FlyGuardTests(unittest.TestCase):
             "fly status -a review-app --json",
             "fly deploy",
             "fly machines list -a review-app",
+            "fly sprites list",
+            "fly sprites --sprite destroy info",
+            "fly redis list",
+            "fly mpg db list review-cluster",
+            "fly mpg status review-cluster",
             "fly volume list -a review-app",
             "fly app list",
         ):
@@ -127,6 +156,8 @@ class FlyGuardTests(unittest.TestCase):
             ("mcp__plugin_fly_fly__checkpoint_restore", True),
             ("mcp__plugin_fly_fly__list_apps", False),
             ("mcp__fly__destroy_sprite", True),
+            ("mcp__fly__clone_widget", True),
+            ("mcp__fly__checkpoint_create", False),
             ("mcp__fly__checkpoint_restore", True),
             ("mcp__fly__list_sprites", False),
             ("fly___destroy_sprite", True),
@@ -153,6 +184,7 @@ class FlyGuardTests(unittest.TestCase):
         # launcher and stdin dispatch together, without running Fly commands.
         hooks = json.loads((GUARD_PATH.parent.parent / "hooks/hooks.json").read_text())
         cases = (
+            ("Execute", {"command": "fly machines clone review-machine"}, True),
             ("Execute", {"command": "sprite destroy -s review-sprite"}, True),
             ("Execute", {"command": "sprite list"}, False),
             ("mcp__fly__destroy_sprite", {"name": "review-sprite"}, True),

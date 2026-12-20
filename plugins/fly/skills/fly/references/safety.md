@@ -20,9 +20,10 @@ resources.
 ## Confirm before these
 
 - `fly apps destroy`, `fly machine destroy`, `fly volumes destroy`, `fly mpg
-  destroy`, `fly redis destroy`, `fly storage destroy`, `sprite destroy`,
+  destroy`, `fly mpg databases delete`, `fly redis destroy` (also `fly redis delete`),
+  `fly storage destroy`, `fly sprites destroy`, `sprite destroy`,
   `delete_app`, `delete_machine`, `delete_volume`, `destroy_sprite`.
-- Billable creation: `fly mpg create|fork|restore`, `fly volumes create`,
+- Billable creation: `fly machine create|run|clone`, `fly mpg create|fork|restore`, `fly volumes create`,
   `fly volumes extend`, `fly scale count` up, dedicated IPv4, `create_machine`,
   `create_volume`, `create_postgres_cluster`.
 - Disruption: `fly machine stop|restart|suspend|kill|update`, `fly scale vm`,
@@ -109,5 +110,6 @@ The hook is still pattern matching, not a shell sandbox: arbitrary programs
 can invoke Fly indirectly, and other hosts may not run the hook. Server-side
 authorization, the MCP grant and this skill's reasoning bound the work.
 
-Checked against: the plugin hook launcher and guard tests, including the
-Droid tool-name fixtures, 2026-11-02.
+Checked against the plugin hook launcher, guard tests and flyctl v0.5.38
+command definitions for Machine creation and Sprite, Redis and Managed
+Postgres database deletion, 2026-12-20.

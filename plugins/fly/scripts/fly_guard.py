@@ -180,12 +180,17 @@ CHECKPOINT_COMMANDS = (
     r"\bapk\s+add\b",
 )
 
+SPRITE_DESTROY_EFFECT = "destroys the Sprite, its filesystem, services, checkpoints and URL"
+
 # flyctl subcommand paths (after `fly`/`flyctl`) that destroy, disrupt or bill.
 # Each entry is a tuple of leading words to match against the parsed argv.
 FLYCTL_DESTRUCTIVE = (
     (("apps", "destroy"), "destroys the app and every Machine, volume, IP and certificate it owns"),
     (("apps", "move"), "moves the app to another organization, which changes billing and access"),
     (("destroy",), "destroys the app and every Machine, volume, IP and certificate it owns"),
+    (("machine", "create"), "creates a billable Machine without starting it"),
+    (("machine", "run"), "creates and starts a billable Machine"),
+    (("machine", "clone"), "creates a billable copy of a Machine and may create a volume"),
     (("machine", "destroy"), "destroys the Machine and its root filesystem"),
     (("machine", "exec"), "runs a command on a Machine that can read or change application data"),
     (("ssh", "console"), "opens a shell or runs a command on a Machine that can read or change application data"),
@@ -209,6 +214,7 @@ FLYCTL_DESTRUCTIVE = (
     (("mpg", "fork"), "creates a billable Managed Postgres cluster"),
     (("mpg", "restore"), "creates a billable Managed Postgres cluster from a backup"),
     (("mpg", "detach"), "removes the database connection secret from the app"),
+    (("mpg", "databases", "delete"), "deletes a Managed Postgres database and all its data"),
     (("mpg", "users", "delete"), "deletes a database user"),
     (("mpg", "users", "rotate-password"), "rotates a database password and breaks existing connections"),
     (("postgres", "create"), "creates billable Postgres Machines and volumes"),
@@ -218,6 +224,7 @@ FLYCTL_DESTRUCTIVE = (
     (("redis", "destroy"), "destroys the Redis database and its data"),
     (("redis", "reset"), "resets the Redis password and breaks existing connections"),
     (("redis", "create"), "creates a billable Redis database"),
+    (("sprites", "destroy"), SPRITE_DESTROY_EFFECT),
     (("storage", "destroy"), "destroys the object storage bucket and its objects"),
     (("ips", "release"), "releases the IP address; the app becomes unreachable on it"),
     (("ips", "release-egress"), "releases the egress IP address"),
@@ -232,12 +239,13 @@ FLYCTL_DESTRUCTIVE = (
     (("extensions",), "provisions or changes a billable third-party extension"),
 )
 
-# Canonicalize command words, never arguments. Checked against flyctl v0.5.0.
+# Canonicalize command words, never arguments.
 FLYCTL_GROUP_ALIASES = {
     "app": "apps",
     "machines": "machine", "m": "machine",
     "volume": "volumes", "vol": "volumes", "v": "volumes",
     "pg": "postgres",
+    "sprite": "sprites",
     "tigris": "storage",
     "ip": "ips",
     "wg": "wireguard",
@@ -248,7 +256,12 @@ FLYCTL_SUBCOMMAND_ALIASES = {
     "apps": {"delete": "destroy", "remove": "destroy", "rm": "destroy"},
     "machine": {"remove": "destroy", "rm": "destroy"},
     "volumes": {"delete": "destroy", "rm": "destroy"},
-    "mpg": {"delete": "destroy", "remove": "destroy", "rm": "destroy"},
+    "mpg": {
+        "delete": "destroy", "remove": "destroy", "rm": "destroy",
+        "database": "databases", "db": "databases", "dbs": "databases",
+    },
+    "redis": {"delete": "destroy"},
+    "sprites": {"delete": "destroy", "rm": "destroy"},
     "certs": {"delete": "remove"},
 }
 
@@ -260,11 +273,14 @@ def normalize_flyctl_words(words: list[str]) -> list[str]:
     if len(words) > 1:
         aliases = FLYCTL_SUBCOMMAND_ALIASES.get(words[0], {})
         words[1] = aliases.get(words[1], words[1])
+    if len(words) > 2 and words[:2] == ["mpg", "databases"]:
+        if words[2] in ("remove", "rm", "del"):
+            words[2] = "delete"
     return words
 
 
 SPRITE_DESTRUCTIVE = (
-    (("destroy",), "destroys the Sprite, its filesystem, services, checkpoints and URL"),
+    (("destroy",), SPRITE_DESTROY_EFFECT),
     (("restore",), "restores a checkpoint and discards every change made after it"),
     (("checkpoint", "restore"), "restores a checkpoint and discards every change made after it"),
     (("checkpoint", "delete"), "deletes a checkpoint"),
@@ -527,6 +543,11 @@ FLY_FLAGS_WITH_VALUES = frozenset({
     "-a", "--app", "-c", "--config", "-o", "--org", "-t", "--access-token", "-r", "--region",
 })
 SPRITE_FLAGS_WITH_VALUES = frozenset({"-s", "--sprite", "-o", "--org"})
+FLYCTL_TARGET_FLAGS = {
+    "sprites": SPRITE_FLAGS_WITH_VALUES,
+    "mpg": frozenset({"-n", "--name"}),
+    "machine": frozenset({"--name"}),
+}
 
 
 def match_table(
@@ -551,7 +572,14 @@ def bash_reason(command: str, depth: int = 0) -> str | None:
 def direct_reason(argv: list[str]) -> str | None:
     program = argv[0].rsplit("/", 1)[-1]
     if program in ("fly", "flyctl"):
-        words = normalize_flyctl_words(words_after(argv[1:], FLY_FLAGS_WITH_VALUES))
+        words = words_after(argv[1:], FLY_FLAGS_WITH_VALUES)
+        # Target flags can precede the verb. Short flags have different
+        # meanings in other command groups.
+        if words:
+            group = FLYCTL_GROUP_ALIASES.get(words[0], words[0])
+            if group in FLYCTL_TARGET_FLAGS:
+                words = words_after(argv[1:], FLY_FLAGS_WITH_VALUES | FLYCTL_TARGET_FLAGS[group])
+        words = normalize_flyctl_words(words)
         hit = match_table(words, FLYCTL_DESTRUCTIVE)
         if hit:
             path, effect = hit
