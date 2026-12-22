@@ -205,7 +205,7 @@ Decode the frames. For shell syntax make the shell the executable:
 | `GET\|POST\|DELETE .../policy/privileges` | Capabilities and devices |
 | `GET\|POST\|DELETE .../policy/resources` | Memory limits |
 
-| Filesystem | |
+| Filesystem (Sprites 1 only) | On Sprites 2, prefer `scp` or `rsync` via `exec`. |
 |---|---|
 | `GET .../fs/read` | `path`, `workingDir`; raw bytes |
 | `PUT .../fs/write` | `path`, `workingDir`, `mode`, `mkdirParents` (default true), `asRoot`; body raw bytes |

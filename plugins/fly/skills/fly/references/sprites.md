@@ -36,7 +36,7 @@ info` returns JSON; `/.sprite/docs/agent-context.md` is present.
 | Keep a process alive | `sprite-env services create ...` | `sprite exec -s <n> -- sprite-env services create ...` | `service_create`, `service_start` |
 | Expose a preview URL | `--http-port` on the service | same, then `sprite url -s <n>` | `service_create` with `http_port` |
 | Snapshot or roll back | `sprite-env checkpoints create` | `sprite checkpoint create -s <n>` | `checkpoint_create`, `checkpoint_restore` |
-| Move files | file tools, `git clone` | `sprite file push|pull` | `file_write`, `file_read`, `file_list` |
+| Move files | file tools, `git clone` | `sprite file push|pull` | Sprites 1 (`file_*`), Sprites 2 (`exec`) |
 | Outbound domain rules | read-only | `sprite api .../policy/network` | `policy_network_get`, `policy_network_update` |
 | Find a connector for a third-party API | `sprite-env connectors find <service or host>` | `fly sprites connectors find <service or host> -s <n> --json` | `exec` running `sprite-env connectors find ...` |
 | Call a third-party HTTP API | the HTTP connector's `gateway_base_url` | run the call inside via `sprite exec` | `exec` |
@@ -193,16 +193,21 @@ MCP: `checkpoint_create`, `checkpoint_list`, `checkpoint_get`,
 
 ## Files
 
+Use MCP filesystem tools (`file_*`) and the underlying `/fs` endpoints only
+with Sprites 1. On Sprites 2, writes may create root-owned files or resolve
+relative paths from `/` instead of the requested working directory. Prefer
+`scp` or `rsync` via `exec` for transfers on Sprites 2.
+
 Ranked by reliability:
 
 1. `git clone` inside the sprite. Fastest, and the sprite gets a real
    repository.
 2. `sprite file push <local> <remote>` / `sprite file pull <remote> <local>`
-   / `sprite file edit <remote>` from outside; MCP `file_write` (up to 16 MiB,
+   / `sprite file edit <remote>` from outside. On Sprites 1, use MCP `file_write` (up to 16 MiB,
    `encoding` `utf8` or `base64`, `mkdir` for parents), `file_read`,
    `file_list`, `file_delete` (explicit `recursive`, `asRoot`), `file_rename`,
    `file_copy`.
-3. The `fs` HTTP endpoints when driving the API directly.
+3. On Sprites 1, the `/fs` HTTP endpoints when driving the API directly.
 4. A base64 payload decoded inside the sprite for small generated files; for
    several files, one encoded archive, not a dozen writes.
 5. Ask the user for an authorized path for private code. Never invent

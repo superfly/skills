@@ -134,6 +134,9 @@ Tools must be available and authorized by the connection. See the [Managed Postg
 
 ## Sprites: files and directories (6 tools)
 
+Use these tools only with Sprites 1. They may behave unexpectedly on
+Sprites 2. For transfers on Sprites 2, prefer `scp` or `rsync` via `exec`.
+
 | Tool | Purpose and constraints |
 | --- | --- |
 | `file_read` | Read file contents from the sprite filesystem. Returns raw file bytes. |
