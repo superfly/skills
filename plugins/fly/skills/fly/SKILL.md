@@ -64,7 +64,8 @@ job, then read only the reference it needs.
 - **Sprite CLIs** for Sprites: `sprite-env` inside a sprite (acts on *this*
   sprite), `sprite` from outside (acts on named sprites at
   `api.sprites.dev`). The MCP server exposes the same Sprite operations as
-  tools. Follow [sprites.md](references/sprites.md).
+  tools. Use MCP filesystem tools (`file_*`) only with Sprites 1. They may
+  behave unexpectedly on Sprites 2. Follow [sprites.md](references/sprites.md).
 
 When more than one path works, prefer the one that preserves context: flyctl
 when the repo, `fly.toml` or a shell is involved; MCP for a quick read of
