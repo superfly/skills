@@ -2,7 +2,7 @@
 name: fly
 description: >
   Operate Fly.io: sign in or sign up, launch and deploy apps, edit fly.toml,
-  scale Machines across regions, manage volumes, secrets, IP addresses,
+  compare pricing and scaling costs, open Fly Home, scale Machines across regions, manage volumes, secrets, IP addresses,
   certificates and custom domains, Managed Postgres, Tigris object storage and
   Upstash Redis, read logs and status, troubleshoot failed deploys and health
   checks, run builds, tests or agents in Sprites, and find Sprite connectors
@@ -188,6 +188,10 @@ fly doctor                                         # local tooling diagnosis
 ```
 
 ## Routing
+
+For interactive Fly views, use only launchers listed by this connection. Open `open_fly_home` for the menu, `open_sprite_inspector` for Sprite metadata, `open_machine_explorer` for Machines, `open_metrics_explorer` for manual snapshots or `open_region_planner` for regional pricing. All accept `{}`. Without inline views, follow the launcher's text instructions or use the granted read tools below.
+
+After a failed deployment or health check, offer `open_incident_inspector` if listed. For pricing or scaling-cost questions, offer `open_cost_simulator` if listed. Wait for the user to opt in. In text, summarize checks by region or compare `estimate_cost` totals with assumptions and exclusions. Never infer history from a snapshot. Ask before reading logs, full configurations or Sprite runtime data. These are suggestions in the current conversation, not background alerts.
 
 Load the references the request needs. Most requests need one or two.
 
