@@ -91,6 +91,10 @@ Route on intent before running preflight checks. The preflight below is for
 diagnostic and configuration work; it is friction when the user just wants to
 ship or sign up.
 
+**Fly views and pricing estimates**: Skip CLI preflight, installation and sign-in. Use only tools listed by the current MCP connection. For a requested view, call `open_fly_home` for the menu, `open_sprite_inspector` for Sprite metadata, `open_machine_explorer` for Machines, `open_metrics_explorer` for manual snapshots or `open_region_planner` for regional pricing. All accept `{}`. Without inline views, follow the launcher's text instructions or use granted read tools.
+
+After a failed deployment or health check, offer `open_incident_inspector` if listed. For pricing or scaling-cost questions, offer `open_cost_simulator` if listed. Wait for the user to opt in. In text, summarize checks by region or compare scenarios with `estimate_cost`. Label every quoted amount and difference as an estimate, include assumptions and exclusions, and explain that actual charges may vary. If pricing tools are unavailable, use https://fly.io/calculator. Never infer history from a snapshot. Ask before reading logs, full configurations or Sprite runtime data.
+
 **Deploy-from-cwd** ("deploy", "ship this", "put it on Fly"):
 - For a first deploy of a new app that needs a new Postgres database, start with the
   [Managed Postgres recipe](references/postgres.md#launch-a-new-app-with-a-new-database)
@@ -188,10 +192,6 @@ fly doctor                                         # local tooling diagnosis
 ```
 
 ## Routing
-
-For interactive Fly views, use only launchers listed by this connection. Open `open_fly_home` for the menu, `open_sprite_inspector` for Sprite metadata, `open_machine_explorer` for Machines, `open_metrics_explorer` for manual snapshots or `open_region_planner` for regional pricing. All accept `{}`. Without inline views, follow the launcher's text instructions or use the granted read tools below.
-
-After a failed deployment or health check, offer `open_incident_inspector` if listed. For pricing or scaling-cost questions, offer `open_cost_simulator` if listed. Wait for the user to opt in. In text, summarize checks by region or compare `estimate_cost` totals with assumptions and exclusions. Never infer history from a snapshot. Ask before reading logs, full configurations or Sprite runtime data. These are suggestions in the current conversation, not background alerts.
 
 Load the references the request needs. Most requests need one or two.
 
