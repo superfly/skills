@@ -71,6 +71,15 @@ Managed Postgres and Sprites permissions to grant. The grant is per resource
 and never widens on its own; `get_fly_context` reports it. Nothing is created,
 stopped or deleted just to prove the connection works.
 
+## Read-only Fly views
+
+In Claude Code, try `/fly:inspect`, `/fly:health my-app` or `/fly:cost`.
+If your client does not expose plugin commands, ask “Open Fly Home”, “Show
+checks by region for my-app” or “Compare monthly costs for one versus two
+Machines”. The Fly skill and a direct MCP connection both work without slash
+syntax. Follow the launcher's text instructions when a view cannot render.
+Availability depends on the server version and your grant.
+
 ## Runtime and data handling
 
 - flyctl commands run locally with your own `fly auth login` session or

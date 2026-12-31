@@ -2,7 +2,7 @@
 name: fly
 description: >
   Operate Fly.io: sign in or sign up, launch and deploy apps, edit fly.toml,
-  scale Machines across regions, manage volumes, secrets, IP addresses,
+  compare pricing and scaling costs, open Fly Home, scale Machines across regions, manage volumes, secrets, IP addresses,
   certificates and custom domains, Managed Postgres, Tigris object storage and
   Upstash Redis, read logs and status, troubleshoot failed deploys and health
   checks, run builds, tests or agents in Sprites, and find Sprite connectors
@@ -90,6 +90,10 @@ mid-session.
 Route on intent before running preflight checks. The preflight below is for
 diagnostic and configuration work; it is friction when the user just wants to
 ship or sign up.
+
+**Fly views and pricing estimates**: Skip CLI preflight, installation and sign-in. Use only tools listed by the current MCP connection. For a requested view, call `open_fly_home` for the menu, `open_sprite_inspector` for Sprite metadata, `open_machine_explorer` for Machines, `open_metrics_explorer` for manual snapshots or `open_region_planner` for regional pricing. All accept `{}`. Without inline views, follow the launcher's text instructions or use granted read tools.
+
+After a failed deployment or health check, offer `open_incident_inspector` if listed. For pricing or scaling-cost questions, offer `open_cost_simulator` if listed. Wait for the user to opt in. In text, summarize checks by region or compare scenarios with `estimate_cost`. Label every quoted amount and difference as an estimate, include assumptions and exclusions, and explain that actual charges may vary. If pricing tools are unavailable, use https://fly.io/calculator. Never infer history from a snapshot. Ask before reading logs, full configurations or Sprite runtime data.
 
 **Deploy-from-cwd** ("deploy", "ship this", "put it on Fly"):
 - For a first deploy of a new app that needs a new Postgres database, start with the
